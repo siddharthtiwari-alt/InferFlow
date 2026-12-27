@@ -1,0 +1,60 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>InferFlow · Paged attention</title>
+<style>
+*{box-sizing:border-box}body{background:#09131c;color:#e8f1f9;max-width:1080px;margin:auto;padding:34px 18px;font:16px/1.5 system-ui}header,.row,nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}header,small{color:#68e7cb;font:600 13px monospace;letter-spacing:1px}h1{font-size:clamp(34px,6vw,62px);letter-spacing:-.05em;line-height:1.1;margin:32px 0 12px}h2{margin:6px 0;font-size:23px}p{color:#bdcedf;margin:8px 0 16px}section,nav{background:#10212f;border:1px solid #253e50;border-radius:17px;padding:20px;margin:14px 0}nav{padding:14px}button,select{font:inherit;background:#1a3446;border:1px solid #385669;color:inherit;border-radius:9px;padding:9px 14px;max-width:100%}button,select,input{cursor:pointer}button:last-child{background:#68e7cb;color:#092122}button:disabled{opacity:.4}#pool{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:17px 0}.page{border:1px solid #35536a;background:#0a1722;padding:12px;border-radius:12px;font:15px/1.8 monospace}.slots{display:flex;gap:4px;margin:10px 0}i{flex:1;height:32px;border-radius:4px;background:#243849}.taken{background:#68e7cb}.shared{background:#b4a1ff}.tail{background:repeating-linear-gradient(135deg,#453a2e 0 4px,#ffbf79 4px 6px)}.marked{outline:3px solid white;outline-offset:2px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}input{accent-color:#68e7cb;width:100%;margin:16px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c6b7ff;font:15px/1.7 monospace}strong{color:#68e7cb}#bar{background:#283e51;height:18px;border-radius:6px;overflow:hidden}#fill{background:#68e7cb;height:100%}#note{min-height:48px}@media(max-width:680px){#pool{grid-template-columns:repeat(2,1fr)}.grid{display:block}section{padding:14px}nav select{order:-1;width:100%}header{font-size:11px}}
+</style>
+<header>INFERFLOW　/　06 <span>OFFLINE · PYTHON REPLAY</span></header>
+<h1>One sequence, scattered blocks</h1>
+<p>Trace a request through a five-block KV pool. Each square holds one token’s key and value.</p>
+<nav><button id=prev>← Back</button><select id=stage aria-label="Replay step"></select><button id=next>Next →</button></nav>
+<section><small id=step></small><h2 id=title></h2><p id=note aria-live=polite></p>
+<div class=row><small>PHYSICAL MEMORY</small><span>Mint · private　 Purple · shared　 Stripes · slack</span></div>
+<div id=pool></div><strong id=stats></strong></section>
+<section id=inspect><div class=grid><div><small>ADDRESS TRANSLATION</small>
+<div class=row><h2>Block table</h2><select id=seq aria-label="Sequence"></select></div>
+<pre id=table></pre><label for=token>Token index · <strong id=index></strong></label><input id=token type=range min=0 value=0><pre id=map></pre></div>
+<div><small>NUMERICAL CHECK</small><h2>Last-token attention</h2>
+<p>One toy head with query [1, −1]. Moving the index highlights a memory address. The check uses the entire selected sequence.</p><pre id=check></pre></div></div></section>
+<section><small>CAPACITY PLANNING · RECORDED PROMPT LENGTHS</small><h2>How large should a block be?</h2>
+<p id=desc></p><label for=size>Tokens per block · <strong id=b></strong></label><input id=size type=range min=1 max=32 value=16>
+<div class=row><span id=allocated></span><strong id=saved></strong></div><div id=bar><div id=fill></div></div><pre id=cost></pre>
+<p>Projected KV capacity at 112 KiB per slot. The comparison uses two private paged sequences with the same block size. Metadata, weights and runtime overhead are excluded.</p></section>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id), put=(id,s)=>$(id).textContent=s;
+const stage=$('stage'),seq=$('seq'),token=$('token'),size=$('size');
+data.frames.forEach((f,i)=>stage.add(new Option((i+1)+' · '+f.title,i)));
+function show(i){
+ stage.selectedIndex=i;const f=data.frames[i],s=f.stats;
+ $('prev').disabled=i===0;$('next').disabled=i===data.frames.length-1;
+ put('step','STEP '+(i+1)+' / '+data.frames.length);put('title',f.title);put('note',f.note);
+ put('stats',s.logical+' logical tokens　·　'+s.used+' occupied slots　·　'+s.slack+' slack　·　'+s.free+' free blocks');
+ seq.replaceChildren();$('pool').replaceChildren();
+ for(const n of Object.keys(f.tables))seq.add(new Option('Request '+n,n))
+ f.refs.forEach((r,p)=>{
+ const owners=Object.keys(f.tables).filter(n=>f.tables[n].table.includes(p));
+ const el=document.createElement('div');el.className='page';el.textContent='P'+p+' · '+(owners.join('+')||'free');
+ const slots=document.createElement('div');slots.className='slots';
+ for(let j=0;j<4;j++){const cell=document.createElement('i');cell.id='s'+p+'-'+j;cell.className=j<f.counts[p]?(r>1?'shared':'taken'):r?'tail':'';slots.append(cell)}
+ el.append(slots,'refs '+r);$('pool').append(el)})
+ $('inspect').hidden=!seq.length;if(seq.length){seq.selectedIndex=seq.length-1;choose()}
+}
+function choose(){
+ const t=data.frames[stage.selectedIndex].tables[seq.value];
+ token.max=t.length-1;token.value=t.length-1;
+ put('table',t.table.map((p,i)=>'L'+i+' → P'+p).join('     '));
+ const fmt=a=>a.map(x=>x.toFixed(6)).join(', ');
+ put('check','Paged   ['+fmt(t.output)+']\nDense   ['+fmt(t.reference)+']\nMax absolute error  '+t.error.toExponential(2));locate()
+}
+function locate(){
+ const j=+token.value,l=Math.floor(j/4),p=data.frames[stage.selectedIndex].tables[seq.value].table[l];
+ document.querySelectorAll('.marked').forEach(c=>c.classList.remove('marked'));$('s'+p+'-'+j%4).classList.add('marked');
+ put('index',j);put('map','floor('+j+' / 4) = L'+l+' → P'+p+'\n'+j+' mod 4 = offset '+j%4)
+}
+put('desc','Two '+data.length+'-token requests share their first '+data.prefix+' token IDs. Only whole prefix blocks remain shared after both append different endings.');
+function budget(){
+ const r=data.sizes[size.value-1];put('b',r.size);put('allocated',r.reserved+' of '+r.private+' baseline slots');put('saved',((1-r.reserved/r.private)*100).toFixed(1)+'% saved');
+ $('fill').style.width=100*r.reserved/r.private+'%';
+ put('cost',r.blocks+' physical blocks · '+r.shared_savings+' shared slots · '+r.slack+' slack\n'+(r.private*112/1024).toFixed(2)+' MiB private → '+r.mib.toFixed(2)+' MiB shared')
+}
+stage.onchange=()=>show(stage.selectedIndex);$('next').onclick=()=>show(stage.selectedIndex+1);$('prev').onclick=()=>show(stage.selectedIndex-1);seq.onchange=choose;token.oninput=locate;size.oninput=budget;show(0);budget()
+</script></html>

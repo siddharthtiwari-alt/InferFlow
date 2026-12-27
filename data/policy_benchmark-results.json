@@ -1,0 +1,1488 @@
+{
+  "fixed": {
+    "FIFO": {
+      "n": 5,
+      "mean": 3894.2687900038436,
+      "wait": 2793.568980001146,
+      "worst": 4755.484399996931,
+      "urgent": 3078.9390499994624,
+      "rate": 16.716637754261903,
+      "p50": 4129.763450007886,
+      "p95": 5503.499050013488,
+      "p99": 5503.499050013488
+    },
+    "SJF": {
+      "n": 5,
+      "mean": 2831.0539700090885,
+      "wait": 1730.3541600063909,
+      "worst": 3499.841050012037,
+      "urgent": 3499.841050012037,
+      "rate": 16.716637754261903,
+      "p50": 2424.5600000140257,
+      "p95": 5503.499050013488,
+      "p99": 5503.499050013488
+    },
+    "Priority": {
+      "n": 5,
+      "mean": 3291.356750013074,
+      "wait": 2190.6569400103763,
+      "worst": 4877.778100024443,
+      "urgent": 1075.2810499980114,
+      "rate": 16.716637754261903,
+      "p50": 2874.120100022992,
+      "p95": 5503.499050013488,
+      "p99": 5503.499050013488
+    },
+    "Aging": {
+      "n": 5,
+      "mean": 3291.356750013074,
+      "wait": 2190.6569400103763,
+      "worst": 4877.778100024443,
+      "urgent": 1075.2810499980114,
+      "rate": 16.716637754261903,
+      "p50": 2874.120100022992,
+      "p95": 5503.499050013488,
+      "p99": 5503.499050013488
+    },
+    "Token cost": {
+      "n": 5,
+      "mean": 2690.3626600047573,
+      "wait": 1589.6628500020597,
+      "worst": 3499.841050012037,
+      "urgent": 2449.016650003614,
+      "rate": 16.716637754261903,
+      "p50": 2449.016650003614,
+      "p95": 5503.499050013488,
+      "p99": 5503.499050013488
+    },
+    "Adaptive": {
+      "n": 5,
+      "mean": 2845.7279600028414,
+      "wait": 1745.0281500001438,
+      "worst": 3499.841050012037,
+      "urgent": 1075.2810499980114,
+      "rate": 16.716637754261903,
+      "p50": 2449.016650003614,
+      "p95": 5503.499050013488,
+      "p99": 5503.499050013488
+    }
+  },
+  "fixed_runs": [
+    {
+      "policy": "FIFO",
+      "rows": [
+        {
+          "label": "A",
+          "wait_ms": 0.0,
+          "service_ms": 2003.658000001451,
+          "total_ms": 2003.658000001451,
+          "priority": 0,
+          "output_tokens": 32,
+          "rule": "FIFO"
+        },
+        {
+          "label": "B",
+          "wait_ms": 2003.658000001451,
+          "service_ms": 1075.2810499980114,
+          "total_ms": 3078.9390499994624,
+          "priority": 2,
+          "output_tokens": 24,
+          "rule": "FIFO"
+        },
+        {
+          "label": "C",
+          "wait_ms": 3078.9390499994624,
+          "service_ms": 1050.8244000084233,
+          "total_ms": 4129.763450007886,
+          "priority": 1,
+          "output_tokens": 8,
+          "rule": "FIFO"
+        },
+        {
+          "label": "D",
+          "wait_ms": 4129.763450007886,
+          "service_ms": 625.720949989045,
+          "total_ms": 4755.484399996931,
+          "priority": 0,
+          "output_tokens": 12,
+          "rule": "FIFO"
+        },
+        {
+          "label": "E",
+          "wait_ms": 4755.484399996931,
+          "service_ms": 748.0146500165574,
+          "total_ms": 5503.499050013488,
+          "priority": 1,
+          "output_tokens": 16,
+          "rule": "FIFO"
+        }
+      ],
+      "seconds": 5.503499050013488
+    },
+    {
+      "policy": "SJF",
+      "rows": [
+        {
+          "label": "C",
+          "wait_ms": 0.0,
+          "service_ms": 1050.8244000084233,
+          "total_ms": 1050.8244000084233,
+          "priority": 1,
+          "output_tokens": 8,
+          "rule": "SJF"
+        },
+        {
+          "label": "D",
+          "wait_ms": 1050.8244000084233,
+          "service_ms": 625.720949989045,
+          "total_ms": 1676.5453499974683,
+          "priority": 0,
+          "output_tokens": 12,
+          "rule": "SJF"
+        },
+        {
+          "label": "E",
+          "wait_ms": 1676.5453499974683,
+          "service_ms": 748.0146500165574,
+          "total_ms": 2424.5600000140257,
+          "priority": 1,
+          "output_tokens": 16,
+          "rule": "SJF"
+        },
+        {
+          "label": "B",
+          "wait_ms": 2424.5600000140257,
+          "service_ms": 1075.2810499980114,
+          "total_ms": 3499.841050012037,
+          "priority": 2,
+          "output_tokens": 24,
+          "rule": "SJF"
+        },
+        {
+          "label": "A",
+          "wait_ms": 3499.841050012037,
+          "service_ms": 2003.658000001451,
+          "total_ms": 5503.499050013488,
+          "priority": 0,
+          "output_tokens": 32,
+          "rule": "SJF"
+        }
+      ],
+      "seconds": 5.503499050013488
+    },
+    {
+      "policy": "Priority",
+      "rows": [
+        {
+          "label": "B",
+          "wait_ms": 0.0,
+          "service_ms": 1075.2810499980114,
+          "total_ms": 1075.2810499980114,
+          "priority": 2,
+          "output_tokens": 24,
+          "rule": "Priority"
+        },
+        {
+          "label": "C",
+          "wait_ms": 1075.2810499980114,
+          "service_ms": 1050.8244000084233,
+          "total_ms": 2126.1054500064347,
+          "priority": 1,
+          "output_tokens": 8,
+          "rule": "Priority"
+        },
+        {
+          "label": "E",
+          "wait_ms": 2126.1054500064347,
+          "service_ms": 748.0146500165574,
+          "total_ms": 2874.120100022992,
+          "priority": 1,
+          "output_tokens": 16,
+          "rule": "Priority"
+        },
+        {
+          "label": "A",
+          "wait_ms": 2874.120100022992,
+          "service_ms": 2003.658000001451,
+          "total_ms": 4877.778100024443,
+          "priority": 0,
+          "output_tokens": 32,
+          "rule": "Priority"
+        },
+        {
+          "label": "D",
+          "wait_ms": 4877.778100024443,
+          "service_ms": 625.720949989045,
+          "total_ms": 5503.499050013488,
+          "priority": 0,
+          "output_tokens": 12,
+          "rule": "Priority"
+        }
+      ],
+      "seconds": 5.503499050013488
+    },
+    {
+      "policy": "Aging",
+      "rows": [
+        {
+          "label": "B",
+          "wait_ms": 0.0,
+          "service_ms": 1075.2810499980114,
+          "total_ms": 1075.2810499980114,
+          "priority": 2,
+          "output_tokens": 24,
+          "rule": "Aging"
+        },
+        {
+          "label": "C",
+          "wait_ms": 1075.2810499980114,
+          "service_ms": 1050.8244000084233,
+          "total_ms": 2126.1054500064347,
+          "priority": 1,
+          "output_tokens": 8,
+          "rule": "Aging"
+        },
+        {
+          "label": "E",
+          "wait_ms": 2126.1054500064347,
+          "service_ms": 748.0146500165574,
+          "total_ms": 2874.120100022992,
+          "priority": 1,
+          "output_tokens": 16,
+          "rule": "Aging"
+        },
+        {
+          "label": "A",
+          "wait_ms": 2874.120100022992,
+          "service_ms": 2003.658000001451,
+          "total_ms": 4877.778100024443,
+          "priority": 0,
+          "output_tokens": 32,
+          "rule": "Aging"
+        },
+        {
+          "label": "D",
+          "wait_ms": 4877.778100024443,
+          "service_ms": 625.720949989045,
+          "total_ms": 5503.499050013488,
+          "priority": 0,
+          "output_tokens": 12,
+          "rule": "Aging"
+        }
+      ],
+      "seconds": 5.503499050013488
+    },
+    {
+      "policy": "Token cost",
+      "rows": [
+        {
+          "label": "D",
+          "wait_ms": 0.0,
+          "service_ms": 625.720949989045,
+          "total_ms": 625.720949989045,
+          "priority": 0,
+          "output_tokens": 12,
+          "rule": "Token cost"
+        },
+        {
+          "label": "E",
+          "wait_ms": 625.720949989045,
+          "service_ms": 748.0146500165574,
+          "total_ms": 1373.7356000056025,
+          "priority": 1,
+          "output_tokens": 16,
+          "rule": "Token cost"
+        },
+        {
+          "label": "B",
+          "wait_ms": 1373.7356000056025,
+          "service_ms": 1075.2810499980114,
+          "total_ms": 2449.016650003614,
+          "priority": 2,
+          "output_tokens": 24,
+          "rule": "Token cost"
+        },
+        {
+          "label": "C",
+          "wait_ms": 2449.016650003614,
+          "service_ms": 1050.8244000084233,
+          "total_ms": 3499.841050012037,
+          "priority": 1,
+          "output_tokens": 8,
+          "rule": "Token cost"
+        },
+        {
+          "label": "A",
+          "wait_ms": 3499.841050012037,
+          "service_ms": 2003.658000001451,
+          "total_ms": 5503.499050013488,
+          "priority": 0,
+          "output_tokens": 32,
+          "rule": "Token cost"
+        }
+      ],
+      "seconds": 5.503499050013488
+    },
+    {
+      "policy": "Adaptive",
+      "rows": [
+        {
+          "label": "B",
+          "wait_ms": 0.0,
+          "service_ms": 1075.2810499980114,
+          "total_ms": 1075.2810499980114,
+          "priority": 2,
+          "output_tokens": 24,
+          "rule": "Priority"
+        },
+        {
+          "label": "D",
+          "wait_ms": 1075.2810499980114,
+          "service_ms": 625.720949989045,
+          "total_ms": 1701.0019999870565,
+          "priority": 0,
+          "output_tokens": 12,
+          "rule": "Token cost"
+        },
+        {
+          "label": "E",
+          "wait_ms": 1701.0019999870565,
+          "service_ms": 748.0146500165574,
+          "total_ms": 2449.016650003614,
+          "priority": 1,
+          "output_tokens": 16,
+          "rule": "Token cost"
+        },
+        {
+          "label": "C",
+          "wait_ms": 2449.016650003614,
+          "service_ms": 1050.8244000084233,
+          "total_ms": 3499.841050012037,
+          "priority": 1,
+          "output_tokens": 8,
+          "rule": "Token cost"
+        },
+        {
+          "label": "A",
+          "wait_ms": 3499.841050012037,
+          "service_ms": 2003.658000001451,
+          "total_ms": 5503.499050013488,
+          "priority": 0,
+          "output_tokens": 32,
+          "rule": "FIFO"
+        }
+      ],
+      "seconds": 5.503499050013488
+    }
+  ],
+  "real": {
+    "FIFO": {
+      "n": 10,
+      "mean": 3511.3590699911583,
+      "wait": 2518.2496000023093,
+      "worst": 4714.905300003011,
+      "urgent": 2780.7625999848824,
+      "rate": 18.52554968810544,
+      "p50": 3331.438999972306,
+      "p95": 5458.668000006583,
+      "p99": 5458.668000006583
+    },
+    "SJF": {
+      "n": 10,
+      "mean": 2604.3277099961415,
+      "wait": 1595.6229700008407,
+      "worst": 3520.2859999844804,
+      "urgent": 3208.7966999970376,
+      "rate": 18.23898821837202,
+      "p50": 2024.4437999790534,
+      "p95": 5523.083499982022,
+      "p99": 5523.083499982022
+    },
+    "Priority": {
+      "n": 10,
+      "mean": 3230.4507700086106,
+      "wait": 2146.530660003191,
+      "worst": 5520.994600025006,
+      "urgent": 1027.6737500098534,
+      "rate": 16.973939090319124,
+      "p50": 2471.738299995195,
+      "p95": 6214.455900015309,
+      "p99": 6214.455900015309
+    },
+    "Aging": {
+      "n": 10,
+      "mean": 3378.661520004971,
+      "wait": 2175.087520002853,
+      "worst": 5190.809399995487,
+      "urgent": 981.6937499854248,
+      "rate": 15.286440774963406,
+      "p50": 2500.2051000483334,
+      "p95": 6171.434299962129,
+      "p99": 6171.434299962129
+    },
+    "Token cost": {
+      "n": 10,
+      "mean": 3231.532639992656,
+      "wait": 1925.1745399960782,
+      "worst": 4722.982299979776,
+      "urgent": 2989.762849989347,
+      "rate": 14.083278312915628,
+      "p50": 2565.7112000044435,
+      "p95": 7422.947099956218,
+      "p99": 7422.947099956218
+    },
+    "Adaptive": {
+      "n": 10,
+      "mean": 3474.480039998889,
+      "wait": 2239.2994099936914,
+      "worst": 5659.787799988408,
+      "urgent": 1457.4273999896832,
+      "rate": 14.895204907306237,
+      "p50": 2598.7948999973014,
+      "p95": 6735.658199992031,
+      "p99": 6735.658199992031
+    }
+  },
+  "sim": {
+    "FIFO": {
+      "n": 600,
+      "mean": 15228.752563326892,
+      "wait": 13663.303431771898,
+      "worst": 43228.96263609948,
+      "urgent": 13871.622535863315,
+      "rate": 11.383494956418293,
+      "p50": 14538.712761128889,
+      "p95": 31642.59176278394,
+      "p99": 41858.9522297453
+    },
+    "SJF": {
+      "n": 600,
+      "mean": 11751.694739333383,
+      "wait": 10186.245607778386,
+      "worst": 73497.7358676872,
+      "urgent": 11061.898940764308,
+      "rate": 11.383494956418293,
+      "p50": 6283.4772938006145,
+      "p95": 34950.29436920455,
+      "p99": 42368.27416846954
+    },
+    "Priority": {
+      "n": 600,
+      "mean": 14864.991511476703,
+      "wait": 13299.542379921708,
+      "worst": 85989.07289354077,
+      "urgent": 3171.9092192118283,
+      "rate": 11.383494956418293,
+      "p50": 11858.60760438359,
+      "p95": 35665.81224766328,
+      "p99": 47024.89104820157
+    },
+    "Aging": {
+      "n": 600,
+      "mean": 15223.816513434447,
+      "wait": 13658.367381879452,
+      "worst": 43228.96263609948,
+      "urgent": 13752.421527770028,
+      "rate": 11.383494956418293,
+      "p50": 14538.712761128889,
+      "p95": 31642.59176278394,
+      "p99": 41858.9522297453
+    },
+    "Token cost": {
+      "n": 600,
+      "mean": 9208.564954143529,
+      "wait": 7643.115822588533,
+      "worst": 105224.68201485834,
+      "urgent": 9513.808739010465,
+      "rate": 11.383494956418293,
+      "p50": 2956.878781454687,
+      "p95": 34871.48505206596,
+      "p99": 44314.856226350166
+    },
+    "Adaptive": {
+      "n": 600,
+      "mean": 15157.776133471318,
+      "wait": 13592.327001916321,
+      "worst": 43228.96263609948,
+      "urgent": 13577.280254281355,
+      "rate": 11.383494956418293,
+      "p50": 14538.712761128889,
+      "p95": 31642.59176278394,
+      "p99": 41858.9522297453
+    }
+  },
+  "trials": [
+    {
+      "policy": "FIFO",
+      "rows": [
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "FIFO",
+          "wait_ms": 0.2671999973244965,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 581.0259999707341,
+          "service_ms": 1620.200700010173,
+          "total_ms": 1620.4679000074975,
+          "prompt_est": 168
+        },
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "FIFO",
+          "wait_ms": 1620.4978000023402,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 132.367400045041,
+          "service_ms": 865.1437999797054,
+          "total_ms": 2485.6415999820456,
+          "prompt_est": 27
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "FIFO",
+          "wait_ms": 2485.6599000049755,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 605.3191999671981,
+          "service_ms": 845.7790999673307,
+          "total_ms": 3331.438999972306,
+          "prompt_est": 168
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "FIFO",
+          "wait_ms": 3331.478199979756,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 152.77859999332577,
+          "service_ms": 506.0799000202678,
+          "total_ms": 3837.558100000024,
+          "prompt_est": 27
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "FIFO",
+          "wait_ms": 3837.5945000443608,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 131.87969999853522,
+          "service_ms": 635.5006999801844,
+          "total_ms": 4473.095200024545,
+          "prompt_est": 27
+        }
+      ],
+      "seconds": 4.473364799981937
+    },
+    {
+      "policy": "SJF",
+      "rows": [
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "SJF",
+          "wait_ms": 0.21719996584579349,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 639.6382999955676,
+          "service_ms": 875.8896000217646,
+          "total_ms": 876.1067999876104,
+          "prompt_est": 168
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "SJF",
+          "wait_ms": 876.108700002078,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 152.7137000230141,
+          "service_ms": 513.4495999664068,
+          "total_ms": 1389.5582999684848,
+          "prompt_est": 27
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "SJF",
+          "wait_ms": 1389.5710000069812,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 149.00060003856197,
+          "service_ms": 634.8727999720722,
+          "total_ms": 2024.4437999790534,
+          "prompt_est": 27
+        },
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "SJF",
+          "wait_ms": 2024.582200043369,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 131.59839995205402,
+          "service_ms": 872.8022999712266,
+          "total_ms": 2897.3845000145957,
+          "prompt_est": 27
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "SJF",
+          "wait_ms": 2897.4680000101216,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 638.9664000016637,
+          "service_ms": 1667.4184000003152,
+          "total_ms": 4564.886400010437,
+          "prompt_est": 168
+        }
+      ],
+      "seconds": 4.5650248999590985
+    },
+    {
+      "policy": "Priority",
+      "rows": [
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "Priority",
+          "wait_ms": 0.11800002539530396,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 164.72739999881014,
+          "service_ms": 908.6745000095107,
+          "total_ms": 908.792500034906,
+          "prompt_est": 27
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "Priority",
+          "wait_ms": 908.8144999695942,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 648.24419998331,
+          "service_ms": 881.4951000385918,
+          "total_ms": 1790.309600008186,
+          "prompt_est": 168
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "Priority",
+          "wait_ms": 1790.3369999839924,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 156.62299998803064,
+          "service_ms": 681.4013000112027,
+          "total_ms": 2471.738299995195,
+          "prompt_est": 27
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "Priority",
+          "wait_ms": 2471.850899979472,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 633.6278999806382,
+          "service_ms": 1661.1989000230096,
+          "total_ms": 4133.049800002482,
+          "prompt_est": 168
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "Priority",
+          "wait_ms": 4133.034600003157,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 138.15060001797974,
+          "service_ms": 492.2903999686241,
+          "total_ms": 4625.324999971781,
+          "prompt_est": 27
+        }
+      ],
+      "seconds": 4.625470299972221
+    },
+    {
+      "policy": "Aging",
+      "rows": [
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "Aging",
+          "wait_ms": 0.10249996557831764,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 149.7044999850914,
+          "service_ms": 883.7224000017159,
+          "total_ms": 883.8248999672942,
+          "prompt_est": 27
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "Aging",
+          "wait_ms": 883.8542000157759,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 642.1048999764025,
+          "service_ms": 897.7610999718308,
+          "total_ms": 1781.6152999876067,
+          "prompt_est": 168
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "Aging",
+          "wait_ms": 1781.6594000323676,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 165.34980002325028,
+          "service_ms": 718.5457000159658,
+          "total_ms": 2500.2051000483334,
+          "prompt_est": 27
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "Aging",
+          "wait_ms": 2500.315999961458,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 732.7299999888055,
+          "service_ms": 2677.7953000273556,
+          "total_ms": 5178.111299988814,
+          "prompt_est": 168
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "Aging",
+          "wait_ms": 5178.127699997276,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 270.4694999847561,
+          "service_ms": 993.3065999648534,
+          "total_ms": 6171.434299962129,
+          "prompt_est": 27
+        }
+      ],
+      "seconds": 6.171604499977548
+    },
+    {
+      "policy": "Token cost",
+      "rows": [
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "Token cost",
+          "wait_ms": 0.4023000365123153,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 237.67370003042743,
+          "service_ms": 870.9825999685563,
+          "total_ms": 871.3849000050686,
+          "prompt_est": 27
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "Token cost",
+          "wait_ms": 871.4376999996603,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 199.30660002864897,
+          "service_ms": 1111.1800000071526,
+          "total_ms": 1982.6177000068128,
+          "prompt_est": 27
+        },
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "Token cost",
+          "wait_ms": 1982.7610999927856,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 249.21249999897555,
+          "service_ms": 1431.0533999814652,
+          "total_ms": 3413.814499974251,
+          "prompt_est": 27
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "Token cost",
+          "wait_ms": 3413.8458999805152,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 911.7486999602988,
+          "service_ms": 1308.9824000489898,
+          "total_ms": 4722.828300029505,
+          "prompt_est": 168
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "Token cost",
+          "wait_ms": 4722.982299979776,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 968.961099977605,
+          "service_ms": 2699.964799976442,
+          "total_ms": 7422.947099956218,
+          "prompt_est": 168
+        }
+      ],
+      "seconds": 7.423253399960231
+    },
+    {
+      "policy": "Adaptive",
+      "rows": [
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "Priority",
+          "wait_ms": 0.19990000873804092,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 277.517499984242,
+          "service_ms": 1643.5564999701455,
+          "total_ms": 1643.7563999788836,
+          "prompt_est": 27
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "Token cost",
+          "wait_ms": 1643.802999984473,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 281.451900023967,
+          "service_ms": 790.4560000170022,
+          "total_ms": 2434.259000001475,
+          "prompt_est": 27
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "Token cost",
+          "wait_ms": 2434.3139000120573,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 196.72529998933896,
+          "service_ms": 860.6518000015058,
+          "total_ms": 3294.965700013563,
+          "prompt_est": 27
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "FIFO",
+          "wait_ms": 3295.123899995815,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 809.7771999891847,
+          "service_ms": 2364.635800011456,
+          "total_ms": 5659.759700007271,
+          "prompt_est": 168
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "FIFO",
+          "wait_ms": 5659.787799988408,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 771.3489000452682,
+          "service_ms": 1075.8704000036232,
+          "total_ms": 6735.658199992031,
+          "prompt_est": 168
+        }
+      ],
+      "seconds": 6.735838599968702
+    },
+    {
+      "policy": "Adaptive",
+      "rows": [
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "Priority",
+          "wait_ms": 0.13919995399191976,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 224.58739997819066,
+          "service_ms": 1270.9592000464909,
+          "total_ms": 1271.0984000004828,
+          "prompt_est": 27
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "Token cost",
+          "wait_ms": 1271.167200000491,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 167.23570000613108,
+          "service_ms": 590.4040000168607,
+          "total_ms": 1861.5712000173517,
+          "prompt_est": 27
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "Token cost",
+          "wait_ms": 1861.5981999901123,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 171.36540001956746,
+          "service_ms": 737.1967000071891,
+          "total_ms": 2598.7948999973014,
+          "prompt_est": 27
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "Token cost",
+          "wait_ms": 2598.8654000102542,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 748.9849999547005,
+          "service_ms": 1029.0377999772318,
+          "total_ms": 3627.903199987486,
+          "prompt_est": 168
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "FIFO",
+          "wait_ms": 3627.9955999925733,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 754.8063999856822,
+          "service_ms": 1989.0381000004709,
+          "total_ms": 5617.033699993044,
+          "prompt_est": 168
+        }
+      ],
+      "seconds": 5.617130100028589
+    },
+    {
+      "policy": "Token cost",
+      "rows": [
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "Token cost",
+          "wait_ms": 0.07639999967068434,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 178.67870000191033,
+          "service_ms": 592.24039997207,
+          "total_ms": 592.3167999717407,
+          "prompt_est": 27
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "Token cost",
+          "wait_ms": 592.3583999974653,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 207.26390002528206,
+          "service_ms": 865.6655999948271,
+          "total_ms": 1458.0239999922924,
+          "prompt_est": 27
+        },
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "Token cost",
+          "wait_ms": 1458.111200015992,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 190.03389996942133,
+          "service_ms": 1107.5999999884516,
+          "total_ms": 2565.7112000044435,
+          "prompt_est": 27
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "Token cost",
+          "wait_ms": 2565.7325999927707,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 800.6546999677084,
+          "service_ms": 1078.208499995526,
+          "total_ms": 3643.9410999882966,
+          "prompt_est": 168
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "Token cost",
+          "wait_ms": 3644.037499965634,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 754.027099988889,
+          "service_ms": 1997.703300032299,
+          "total_ms": 5641.740799997933,
+          "prompt_est": 168
+        }
+      ],
+      "seconds": 5.641886400000658
+    },
+    {
+      "policy": "Aging",
+      "rows": [
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "Aging",
+          "wait_ms": 0.179499969817698,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 178.75560000538826,
+          "service_ms": 1079.3831000337377,
+          "total_ms": 1079.5626000035554,
+          "prompt_est": 27
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "Aging",
+          "wait_ms": 1079.6175000141375,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 811.8192999972962,
+          "service_ms": 1089.6479999646544,
+          "total_ms": 2169.265499978792,
+          "prompt_est": 168
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "Aging",
+          "wait_ms": 2169.273800041992,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 173.67540003033355,
+          "service_ms": 797.5090999971144,
+          "total_ms": 2966.7829000391066,
+          "prompt_est": 27
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "Aging",
+          "wait_ms": 2966.9352000346407,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 841.8151999940164,
+          "service_ms": 2223.9047000184655,
+          "total_ms": 5190.839900053106,
+          "prompt_est": 168
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "Aging",
+          "wait_ms": 5190.809399995487,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 195.22350002080202,
+          "service_ms": 674.1640000254847,
+          "total_ms": 5864.973400020972,
+          "prompt_est": 27
+        }
+      ],
+      "seconds": 5.865206600050442
+    },
+    {
+      "policy": "Priority",
+      "rows": [
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "Priority",
+          "wait_ms": 0.16299996059387922,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 188.13510000472888,
+          "service_ms": 1146.392000024207,
+          "total_ms": 1146.5549999848008,
+          "prompt_est": 27
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "Priority",
+          "wait_ms": 1146.6044000117108,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 868.0031999829225,
+          "service_ms": 1174.3455000105314,
+          "total_ms": 2320.949900022242,
+          "prompt_est": 168
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "Priority",
+          "wait_ms": 2320.9522000397556,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 217.0625000144355,
+          "service_ms": 851.3466999866068,
+          "total_ms": 3172.2989000263624,
+          "prompt_est": 27
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "Priority",
+          "wait_ms": 3172.437400033232,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 827.9154999763705,
+          "service_ms": 2348.595399991609,
+          "total_ms": 5521.032800024841,
+          "prompt_est": 168
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "Priority",
+          "wait_ms": 5520.994600025006,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 206.9910999853164,
+          "service_ms": 693.4612999903038,
+          "total_ms": 6214.455900015309,
+          "prompt_est": 27
+        }
+      ],
+      "seconds": 6.214677000010852
+    },
+    {
+      "policy": "SJF",
+      "rows": [
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "SJF",
+          "wait_ms": 0.21349999587982893,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 786.3808000111021,
+          "service_ms": 1066.2849000073038,
+          "total_ms": 1066.4984000031836,
+          "prompt_est": 168
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "SJF",
+          "wait_ms": 1066.523999965284,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 227.5219999719411,
+          "service_ms": 647.8755000280216,
+          "total_ms": 1714.3994999933057,
+          "prompt_est": 27
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "SJF",
+          "wait_ms": 1714.4404000137001,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 177.36220004735515,
+          "service_ms": 752.266600029543,
+          "total_ms": 2466.707000043243,
+          "prompt_est": 27
+        },
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "SJF",
+          "wait_ms": 2466.818700020667,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 173.34620002657175,
+          "service_ms": 1053.3901999588124,
+          "total_ms": 3520.2088999794796,
+          "prompt_est": 27
+        },
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "SJF",
+          "wait_ms": 3520.2859999844804,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 773.22329999879,
+          "service_ms": 2002.7974999975413,
+          "total_ms": 5523.083499982022,
+          "prompt_est": 168
+        }
+      ],
+      "seconds": 5.523253999999724
+    },
+    {
+      "policy": "FIFO",
+      "rows": [
+        {
+          "label": "A",
+          "priority": 0,
+          "limit": 32,
+          "predicted_ms": 1960,
+          "rule": "FIFO",
+          "wait_ms": 0.17119996482506394,
+          "input_tokens": 134,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 771.206000004895,
+          "service_ms": 2004.5185000053607,
+          "total_ms": 2004.6896999701858,
+          "prompt_est": 168
+        },
+        {
+          "label": "B",
+          "priority": 2,
+          "limit": 24,
+          "predicted_ms": 975,
+          "rule": "FIFO",
+          "wait_ms": 2004.704600025434,
+          "input_tokens": 26,
+          "output_tokens": 24,
+          "stop": "limit",
+          "engine_ttft_ms": 196.58909999998286,
+          "service_ms": 1071.1789999622852,
+          "total_ms": 3075.883599987719,
+          "prompt_est": 27
+        },
+        {
+          "label": "C",
+          "priority": 1,
+          "limit": 8,
+          "predicted_ms": 1120,
+          "rule": "FIFO",
+          "wait_ms": 3075.9158000000753,
+          "input_tokens": 134,
+          "output_tokens": 8,
+          "stop": "limit",
+          "engine_ttft_ms": 745.8824000204913,
+          "service_ms": 1035.3639000095427,
+          "total_ms": 4111.279700009618,
+          "prompt_est": 168
+        },
+        {
+          "label": "D",
+          "priority": 0,
+          "limit": 12,
+          "predicted_ms": 555,
+          "rule": "FIFO",
+          "wait_ms": 4111.301500000991,
+          "input_tokens": 26,
+          "output_tokens": 12,
+          "stop": "limit",
+          "engine_ttft_ms": 177.3360000224784,
+          "service_ms": 603.5663999500684,
+          "total_ms": 4714.867899951059,
+          "prompt_est": 27
+        },
+        {
+          "label": "E",
+          "priority": 1,
+          "limit": 16,
+          "predicted_ms": 695,
+          "rule": "FIFO",
+          "wait_ms": 4714.905300003011,
+          "input_tokens": 26,
+          "output_tokens": 16,
+          "stop": "limit",
+          "engine_ttft_ms": 177.35469999024644,
+          "service_ms": 743.7627000035718,
+          "total_ms": 5458.668000006583,
+          "prompt_est": 27
+        }
+      ],
+      "seconds": 5.4588640999863856
+    }
+  ]
+}

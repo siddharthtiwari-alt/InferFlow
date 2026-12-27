@@ -1,0 +1,91 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>InferFlow · Queue lab</title>
+<style>
+*{box-sizing:border-box}body{max-width:1020px;margin:24px auto;padding:0 18px;background:#0d141b;color:#edf5ff;font:16px/1.5 system-ui}header,nav,.cards{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}b,small{color:#65e6d0}small{font:13px monospace}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.05em;margin:20px 0 6px}p{color:#b5c6d5;margin:6px 0 14px}section,article{background:#16222e;padding:17px;border-radius:14px;border:1px solid #2b3b4e;margin:10px 0}article{flex:1 1 120px;margin:0}strong{font-size:22px;display:block}button,select,textarea{border:1px solid #435770;border-radius:9px;padding:10px;background:#203142;color:white;font:inherit;cursor:pointer}textarea{width:100%;cursor:text;margin-bottom:10px}button:hover,button[aria-pressed=true]{border-color:#65e6d0;color:#65e6d0}button:disabled{opacity:.5}em{color:#ffc078;font-style:normal}.metric{display:grid;grid-template-columns:110px 1fr 100px;gap:10px;align-items:center;margin:14px 0}.track{display:flex;background:#253444;border-radius:5px;overflow:hidden}.track i{background:#ffc078;height:15px}.track i+i{background:#65e6d0}.metric span{text-align:right}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 system-ui;margin:6px 0}#log{max-height:400px;overflow:auto}#log article{margin:8px 0}#recent{font:14px/1.8 monospace;white-space:pre-wrap}summary{cursor:pointer} @media(max-width:540px){.metric{grid-template-columns:70px 1fr 70px;font-size:13px;gap:6px}section{padding:12px}article{flex-basis:100px}}
+</style>
+<header><strong><b>≋</b> InferFlow</strong><small id="badge">QUEUE LAB</small></header>
+<h1>One model, many clients</h1>
+<p>Watch overlapping requests take turns on one CPU inference slot.</p>
+<section id="online" hidden><div id="cards" class="cards"></div><p id="active"></p>
+<textarea rows=2 id="q" aria-label="Question" maxlength=4096>Explain a FIFO queue in one sentence.</textarea>
+<nav><select id="priority" aria-label="Priority"><option value="1">Normal</option><option value="2">Urgent</option><option value="0">Background</option></select><button id="send">Send request</button><button id="burst">Send 5 short requests</button><a style="color:#b2ceff" href="/docs">API docs</a></nav>
+<p><button hidden id="mixed">Run A–E scheduling demo</button></p><p id="order"></p><div id="log"  aria-live="polite"></div><details><summary>Recent server timings</summary><pre id="recent"></pre></details></section>
+<section id="offline" hidden>Recorded benchmark · For live inference, run python launch.py.</section>
+<section><small>FIFO RECORDING / 32 OUTPUT TOKENS PER REQUEST</small>
+<h2>What did each client wait for?</h2><nav id="tabs"></nav>
+<p><em>Queue wait</em> &nbsp; + &nbsp; <b>Model service</b> &nbsp; = &nbsp; server time</p>
+<div id="plot"></div><div class="cards" id="stats"></div>
+<p id="caption"></p>
+<details><summary>Client timings in arrival order</summary><pre id="detail"></pre></details></section>
+<p>Client time starts before the HTTP call. Server time starts at admission. Each scenario ran once after warm-up. The two mixed workloads differ in arrival order.</p>
+<script>
+const $=id=>document.getElementById(id),sec=x=>(x/1000).toFixed(2)+' s';
+const cards=values=>values.map(([k,v])=>'<article>'+k+'<strong>'+v+'</strong></article>').join('');
+const live=location.pathname==='/' && location.protocol!=='file:';
+let data;
+function show(k){
+ const t=data.trials[k], rows=t.rows, max=Math.max(...Object.values(data.trials).flatMap(t=>t.rows.map(r=>r.total_ms)));
+ $('plot').innerHTML=rows.map((r,i)=>'<div class="metric">'+(i+1)+' · '+r.size+'<div class="track"><i style="width:'+100*r.wait_ms/max+'%"></i><i style="width:'+100*r.service_ms/max+'%"></i></div><span>'+sec(r.total_ms)+'</span></div>').join('');
+ $('stats').innerHTML=cards([['Batch wall time',t.seconds.toFixed(2)+' s'],['Output tok/s',t.tokens_s.toFixed(2)],['Mean client time',sec(rows.reduce((s,r)=>s+r.client_ms,0)/rows.length)]]);
+ $('caption').textContent='Short requests averaged '+sec(rows.filter(r=>r.size==='Short').reduce((s,r)=>s+r.client_ms,0)/rows.filter(r=>r.size==='Short').length)+' from send to completion.';
+ $('detail').textContent=rows.map((r,i)=>(i+1)+' · '+r.size+' · first visible '+sec(r.client_visible_ms)+' · complete '+sec(r.client_ms)).join('\n');
+ for(const btn of $('tabs').children)btn.setAttribute('aria-pressed',btn.textContent===k)
+}
+function render(d){
+ data=d;
+ for(const k of Object.keys(d.trials)){let b=document.createElement('button');b.textContent=k;b.onclick=()=>show(k);$('tabs').append(b)}
+ show('Long first')
+}
+let labels={};
+async function poll(){
+ try{
+ const s=await (await fetch('/status')).json();
+ $('badge').textContent='● LIVE / LOCAL CPU · '+s.policy+'';
+ $('cards').innerHTML=cards([['Waiting',s.waiting+' / '+s.capacity],['Completed',s.completed],['Failed',s.failed],['Rejected',s.rejected]]);
+ if(Object.keys(labels).length){
+ const order=s.recent.filter(r=>labels[r.id]).reverse().map(r=>labels[r.id]+' ('+r.rule+')');
+ if(labels[s.active])order.push(labels[s.active]+' running');
+ $('order').textContent='Dispatch order · '+order.join(' → ')
+ }
+ $('active').textContent=s.active?'Running · '+s.active.slice(0,8):'Model ready';
+ $('recent').textContent=s.recent.slice(0,12).map(r=>r.id.slice(0,8)+' '+r.state+' · wait '+sec(r.wait_ms)+' · service '+sec(r.service_ms)).join('\n')
+ }catch{$('badge').textContent='API OFFLINE';$('active').textContent='Start python launch.py to reconnect.'}
+ setTimeout(poll,500)
+}
+async function send(prompt,limit){
+ const box=document.createElement('article'),header=document.createElement('small'),output=document.createElement('pre');
+ box.append(header,output);$('log').prepend(box);header.textContent='Submitting…';
+ try{
+ const res=await fetch('/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,limit,priority:Number($('priority').value)})});
+ if(!res.ok)throw Error(res.status===429?'Queue full. Retry shortly.':'Request rejected: '+res.status);
+ const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
+ let rest='',id='',finished=false;
+ while(true){
+ const {value,done}=await reader.read();if(done)break;
+ const lines=(rest+value).split('\n');rest=lines.pop();
+ for(const line of lines){
+ const e=JSON.parse(line);
+ if(e.event==='accepted'){id=e.id.slice(0,8);header.textContent=id+' · Queued'}
+ if(e.event==='start')header.textContent=id+' · Generating…';
+ if(e.event==='token')output.textContent+=e.text;
+ if(e.event==='failed')throw Error(e.error);
+ if(e.event==='done'){finished=true;header.textContent=id+' · wait '+sec(e.wait_ms)+' · service '+sec(e.service_ms)+' · '+e.output_tokens+' tokens · '+e.stop}
+ }}
+ if(!finished)throw Error('Stream interrupted')
+ }catch(err){header.textContent=err.message}
+}
+if(live){
+ $('online').hidden=false;poll();
+ if(location.port==='8093'){
+ $('mixed').hidden=false;
+ $('mixed').onclick=async()=>{
+ const r=await fetch('/demo',{method:'POST'});
+ if(r.ok){labels=await r.json();$('order').textContent='Admitted A, B, C, D, E'}
+ else $('order').textContent='Wait for the queue to drain.'
+ }}
+
+ $('send').onclick=()=>send($('q').value,96);
+ $('burst').onclick=()=>{for(let i=0;i<5;i++)send('Context:\nWrite a detailed numbered list of ten ways to learn programming.',32)};
+ fetch('/recording').then(r=>r.json()).then(render)
+}else{$('offline').hidden=false;render(/*DATA*/null)}
+</script></html>

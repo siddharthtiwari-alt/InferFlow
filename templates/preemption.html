@@ -1,0 +1,43 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>InferFlow · Scheduling lab</title>
+<style>
+*{box-sizing:border-box}body{max-width:1040px;margin:auto;padding:32px 16px;background:#09131c;color:#edf6ff;font:16px/1.5 system-ui}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header,small,strong{color:#68e7cb}small,header{font:600 13px monospace;letter-spacing:1px}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.05em;line-height:1.1;margin:32px 0 12px}h2{font-size:21px;margin:10px 0}p{color:#b8cbdc}section{background:#10212f;padding:20px;border:1px solid #284154;border-radius:18px;margin:16px 0}button,select{background:#1a3446;border:1px solid #385669;color:inherit;padding:8px 12px;font:inherit;border-radius:9px;cursor:pointer}button:disabled{opacity:.5}button:hover{border-color:#68e7cb}#jump{color:#082526;background:#68e7cb}table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:9px 6px;border-bottom:1px solid #294254}td:first-child,th:first-child{text-align:left}th{color:#bed0df;font-weight:500}tr.on{color:#68e7cb;background:#12343c}input{accent-color:#68e7cb;width:100%;margin:18px 0}#pool{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin:12px 0}b{background:#243949;text-align:center;padding:8px 0;border-radius:5px}b.used{background:#68e7cb;color:#082526}b.urgent{background:#ffbf79;color:#221800}#events{color:#ffbf79;min-height:28px}#batch{color:#68e7cb}#queue{color:#c4adff}summary{cursor:pointer}.scroll{overflow:auto} @media(max-width:620px){section{padding:12px}#pool{grid-template-columns:repeat(8,1fr)}table{font-size:12px}td,th{padding:8px 2px}button{font-size:14px}}
+</style>
+<header>INFERFLOW　/　07 <span>OFFLINE · SIMULATED TICKS</span></header>
+<h1>Who gets the next token?</h1>
+<p>Eight requests compete for four decode slots. Urgent request E arrives at tick 12. Change the KV pool and policy to see who waits.</p>
+<nav><label>KV blocks <select id=cap><option>12</option><option>16</option><option selected>20</option><option>24</option><option>32</option></select></label><label>Policy <select id=mode><option>Static</option><option>Reserved</option><option>Elastic</option><option selected>Priority</option></select></label></nav>
+<section><small>COMPLETE RUN · 160 OUTPUT TOKENS</small>
+<div class=scroll><table><thead><tr><th>Policy</th><th>Ticks</th><th>Tok/tick</th><th>Mean TTFT</th><th>E TTFT</th><th>Pauses</th><th>Rebuilt</th></tr></thead><tbody id=summary></tbody></table></div>
+<p id=rule></p><details><summary>How to read the numbers</summary><p>TTFT counts ticks from arrival through the first output token. Rebuilt counts KV positions replayed after pauses. Each prefill or rebuild costs one tick per started group of 16 positions. One decode round costs one tick regardless of batch width. These are model assumptions. Only the lengths come from the batching benchmark.</p></details></section>
+<section><div class=row><small id=round></small><strong id=time></strong></div>
+<input id=slider type=range min=0 value=0 aria-label="Decode round">
+<nav><button id=back>← Back</button><button id=jump>Next pause</button><button id=next>Next →</button></nav>
+<h2 id=events aria-live=polite></h2>
+<div class=row><span>Decoding　<strong id=batch></strong></span><span>Waiting　<strong id=queue></strong></span></div>
+<p id=mem></p><div id=pool></div><small>ONE TILE = 8 KV SLOTS · BEFORE FINISHING JOBS RELEASE MEMORY</small>
+</section>
+<section><small>REQUEST PROGRESS · END OF ROUND</small><div class=scroll><table><thead><tr><th>Job</th><th>Arrival</th><th>Prompt</th><th>Output</th><th>State</th><th>Final TTFT</th></tr></thead><tbody id=jobs></tbody></table></div></section>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id),put=(id,s)=>$(id).textContent=s;
+const rules={Static:'Wait for the whole batch to finish. Reserve each request’s full token limit.',Reserved:'Refill after each round. Reserve the full limit for each admitted request.',Elastic:'Budget the next token only. Pause a newer request if active KV blocks must grow.',Priority:'Use elastic admission. E may interrupt lower-priority work for memory or a decode slot.'};
+let run;
+function row(id,values,on){const tr=$(id).insertRow();if(on)tr.className='on';for(const v of values)tr.insertCell().textContent=v}
+function load(){
+ const group=data.runs.filter(r=>r.capacity===+$('cap').value);run=group.find(r=>r.policy===$('mode').value);
+ $('summary').replaceChildren();for(const r of group)row('summary',[r.policy,r.ticks,r.rate.toFixed(3),r.avg.toFixed(2),r.ttft.E,r.pauses,r.replay],r===run);
+ put('rule',rules[run.policy]);$('slider').max=run.frames.length-1;show(0)
+}
+function show(i){
+ const f=run.frames[i];$('slider').value=i;put('round','ROUND '+(i+1)+' / '+run.frames.length);put('time','Ticks '+f.start+' → '+f.time);
+ $('back').disabled=i===0;$('next').disabled=i===run.frames.length-1;
+ const pause=run.frames.findIndex((x,j)=>j>i&&x.paused.length);$('jump').disabled=pause<0;$('jump').onclick=()=>show(pause);
+ put('events',f.events.join('   /   ')||'Continue decoding');put('batch',f.batch.join('  '));put('queue',f.waiting.join('  ')||'Empty');
+ put('mem',f.owners.filter(Boolean).length+' occupied · '+f.budget+' budgeted · '+run.capacity+' total blocks');
+ $('pool').replaceChildren();f.owners.forEach((n,j)=>{const el=document.createElement('b');el.textContent=n||'·';el.className=n==='E'?'urgent':n?'used':'';el.title='Block '+j;$('pool').append(el)});
+ $('jobs').replaceChildren();data.jobs.forEach((r,j)=>{const n=r.name,k=f.progress[j],state=k===r.output?'Done':f.batch.includes(n)?'Active':f.waiting.includes(n)?(k?'Paused':'Queued'):r.arrival<=f.time?'Arriving':'Future';
+ row('jobs',[n,r.arrival,r.prompt,k+' / '+r.output,state,run.ttft[n]],n==='E')})
+}
+$('mode').onchange=$('cap').onchange=load;$('slider').oninput=()=>show(+$('slider').value);
+$('back').onclick=()=>show(+$('slider').value-1);$('next').onclick=()=>show(+$('slider').value+1);load()
+</script></html>

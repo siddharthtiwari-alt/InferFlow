@@ -1,0 +1,53 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>InferFlow · Batch lab</title>
+<style>
+*{box-sizing:border-box}body{max-width:1020px;margin:auto;padding:26px 16px;background:#0c141c;color:#e7f2ff;font:16px/1.5 system-ui}header,nav,.cards{display:flex;gap:10px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}small,b{color:#60e7cc}h1{font-size:clamp(29px,5vw,48px);letter-spacing:-.05em;margin:24px 0 6px}p{color:#aac0d4;margin:10px 0}section,article{background:#162330;border:1px solid #2a4053;border-radius:16px;margin:15px 0;padding:17px}article{flex:1 1 175px;margin:0}button,select{font:inherit;background:#203449;color:white;cursor:pointer;padding:10px;border:1px solid #3a5062;border-radius:9px}button[aria-pressed=true],button:hover{border-color:#60e7cc;color:#60e7cc}strong{font-size:22px;display:block}em{color:#ffc77c;font-style:normal}i{background:#b4a5ff;display:block;height:14px;border-radius:4px}.track{background:#293b4c;border-radius:4px;overflow:hidden;display:flex}.track i{background:#60e7cc}.line{display:grid;grid-template-columns:80px 1fr 76px;align-items:center;gap:12px;margin:12px 0;font-size:14px}.line span{text-align:right}#answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}#answers article{font-size:14px;overflow-wrap:anywhere}#answers p{margin:0}#answers .running{border-color:#60e7cc}#answers .waiting{opacity:.6}button:disabled{opacity:.5}@media(max-width:600px){article{flex-basis:125px;padding:12px}section{padding:12px}.line{grid-template-columns:55px 1fr 65px;gap:6px}}
+</style>
+<header><strong><b>≋</b> InferFlow</strong><small>04 / BATCH LAB</small></header>
+<h1>Eight requests. Four slots.</h1>
+<p>Compare the speed of the whole workload with the pace of one response.</p>
+<nav id="choices"></nav>
+<section id="online" hidden><button id="go">Run selected policy</button><p id="state">Live Qwen3 · eight fixed prompts</p><div id="answers"></div></section>
+<section><small>RECORDED CPU BENCHMARK · TWO RUNS PER POLICY</small><p id="description"></p>
+<div class="cards" id="stats"></div><p id="summary"></p>
+<header><strong>Request timeline</strong><select id="rep" aria-label="Run"><option value="0">First run</option><option value="1">Second run</option></select></header>
+<p>Each bar starts at dispatch. Its length shows service time. The number on the right is completion time.</p>
+<div id="chart"></div><p id="calls"></p></section>
+<section><header><strong>Token arrival gaps</strong><select id="job" aria-label="Request"></select></header>
+<svg id="gaps" viewBox="0 0 700 100" width="100%"></svg><p id="legend"></p></section>
+<p>All modes use the same backend with continuous batching enabled. Static 4 adds a barrier after each group. Budget 4 reserves at most 180 prompt and output tokens across active jobs. Results exclude startup and input token counting.</p>
+<script>
+const runs=__RUNS__, $=id=>document.getElementById(id), modes=[...new Set(runs.map(t=>t.mode))];
+const rules=['One active request.','Four start together. The next group waits for the slowest member.','Up to two slots. Refill as each request finishes.','Up to four slots. Refill as each request finishes.','Up to four slots with a 180-token reservation limit.'];
+const sum=a=>a.reduce((x,y)=>x+y,0),avg=a=>sum(a)/a.length;
+const rate=k=>{let t=runs.filter(r=>r.mode===k);return sum(t.flatMap(r=>r.rows.map(j=>j.output_tokens)))/sum(t.map(r=>r.seconds))};
+let selected='Dynamic 4';
+function show(){
+ const ts=runs.filter(r=>r.mode===selected),rows=ts.flatMap(t=>t.rows),t=ts[+$('rep').value],max=Math.max(...runs.map(t=>t.seconds))*1000;
+ for(const b of $('choices').children)b.setAttribute('aria-pressed',b.textContent===selected);
+ $('description').textContent=rules[modes.indexOf(selected)];
+ $('stats').innerHTML=[['Output tok/s',rate(selected).toFixed(2)],['Mean first token',(avg(rows.map(r=>r.first_ms))/1000).toFixed(2)+' s'],['Mean completion',(avg(rows.map(r=>r.latency_ms))/1000).toFixed(2)+' s'],['Mean token gap',avg(rows.flatMap(r=>r.gaps_ms)).toFixed(1)+' ms']].map(([a,b])=>'<article>'+a+'<strong>'+b+'</strong></article>').join('');
+ $('summary').textContent=(rate(selected)/rate('Serial')).toFixed(2)+'× serial throughput · mean first token includes queueing.';
+ $('chart').innerHTML=t.rows.map(j=>'<div class="line">'+j.name+' · '+j.output_tokens+'t<div class="track"><i style="margin-left:'+100*j.offset_ms/max+'%;width:'+100*j.service_ms/max+'%"></i></div><span>'+(j.latency_ms/1000).toFixed(2)+' s</span></div>').join('');
+ $('calls').textContent=t.seconds.toFixed(2)+' s elapsed · '+t.calls+' backend decode calls · '+sum(t.rows.map(r=>r.output_tokens))+' generated tokens';
+ const j=t.rows[+$('job').value],g=j.gaps_ms,peak=Math.max(...g),w=700/g.length;
+ $('gaps').innerHTML=g.map((v,i)=>'<rect x="'+(i*w)+'" y="'+(100-98*v/peak)+'" width="'+(w-3)+'" height="'+98*v/peak+'" fill="#b4a5ff"><title>'+v.toFixed(2)+' ms</title></rect>').join('');
+ $('legend').textContent=j.input_tokens+' prompt tokens · '+g.length+' gaps · mean '+avg(g).toFixed(1)+' ms · highest '+peak.toFixed(1)+' ms. Scale adjusts per request.'
+}
+for(const k of modes){let b=document.createElement('button');b.textContent=k;b.onclick=()=>{selected=k;show()};$('choices').append(b)}
+runs[0].rows.forEach((j,i)=>$('job').add(new Option('Request '+j.name,i)));$('job').onchange=$('rep').onchange=show;show();
+if(location.pathname==='/' && location.protocol!=='file:'){
+ $('online').hidden=false;
+ async function poll(){
+ try{
+ const jobs=await (await fetch('/status')).json();
+ $('answers').replaceChildren();
+ for(const j of jobs){let a=document.createElement('article'),h=document.createElement('b'),p=document.createElement('p');a.className=j.state;h.textContent=j.name+' · '+j.state;p.textContent=j.text;a.append(h,p);$('answers').append(a)}
+ $('go').disabled=jobs.some(j=>['running','waiting'].includes(j.state));
+ if($('go').disabled)setTimeout(poll,160)
+ }catch{$('state').textContent='Disconnected. Restart python batch_lab.py.'}}
+ $('go').onclick=async()=>{ $('go').disabled=true;let m=selected;
+ try{let r=await fetch('/demo/'+encodeURIComponent(m),{method:'POST'});$('state').textContent=r.ok?'Live · '+m:'Demo busy or unavailable';await poll()}catch{$('state').textContent='Server unavailable';$('go').disabled=false}};
+ poll()
+}
+</script></html>

@@ -1,0 +1,52 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>InferFlow · Scheduling lab</title>
+<style>
+*{box-sizing:border-box}body{max-width:1040px;margin:auto;padding:28px 16px;background:#0c141c;color:#e7f2ff;font:16px/1.5 system-ui}header,nav,.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}header,.row{justify-content:space-between}small,b{color:#60e7cc}h1{font-size:clamp(30px,5vw,49px);letter-spacing:-.05em;margin:24px 0 8px}p{color:#aac0d4;margin:10px 0}section{background:#162330;border:1px solid #2a4053;border-radius:16px;margin:16px 0;padding:18px}button,select{font:inherit;background:#203449;color:white;cursor:pointer;padding:9px;border:1px solid #3a5062;border-radius:9px}button[aria-pressed=true],button:hover{border-color:#60e7cc;color:#60e7cc}.bar{display:grid;grid-template-columns:105px 1fr 92px;align-items:center;gap:12px;margin:9px 0;width:100%;background:transparent;text-align:left}.bar i{display:block;background:#b4a5ff;height:13px;border-radius:6px}.bar[aria-pressed=true] i{background:#60e7cc}.bar span{text-align:right}.strip{display:flex;margin:10px 0;height:42px;gap:3px}.strip div{display:grid;place-items:center;border-radius:6px;background:#304962}.strip .B{background:#ffc77c;color:#33200b}.strip .A{background:#7e6acb}.strip .D{background:#52cdb5;color:#112c28}strong{font-size:21px}#detail{color:#d5c8ff}em{color:#ffc77c;font-style:normal}
+@media(max-width:560px){section{padding:11px}.bar{grid-template-columns:78px 1fr 70px;gap:5px;font-size:14px;padding:7px}nav{gap:5px}nav button{font-size:13px}}
+</style>
+<header><strong><b>≋</b> InferFlow</strong><small>03 / SCHEDULING LAB</small></header>
+<h1>Who goes next?</h1>
+<nav id="modes"></nav><p id="intro"></p>
+<section><div class="row"><b>Compare policies</b><select id="metric" aria-label="Metric"></select></div><div id="bars"></div><p id="compare"></p></section>
+<section><strong id="policy"></strong><p id="rule"></p><div id="timeline"></div><p id="detail"></p></section>
+<p>Server latency = queue wait + service. All policies finish the active request before choosing again. Tail percentiles use the nearest rank.</p>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id);
+const modes={real:'Qwen3 runs',fixed:'Fixed-time replay',sim:'600-job simulation'};
+const intro={real:'Measured on CPU · Two bursts of five requests per policy. Machine speed varied between runs. No HTTP client time included.',fixed:'Modelled · Five simultaneous arrivals. Each job uses its median measured service time across 12 bursts. Only the order changes.',sim:'Synthetic · 600 arrivals over 20 waves. All policies see the same jobs. Unlimited waiting space for studying starvation.'};
+const rules={FIFO:'Oldest arrival first. A long job can delay every shorter one.',SJF:'Shortest output cap first. A small output can still have an expensive prompt.',Priority:'Urgent before normal before background. Ties use arrival order.',Aging:'Promote waiting jobs one priority level every 1.5 seconds, up to urgent.', 'Token cost':'Sort by estimated prompt tokens × 5 ms plus output cap × 35 ms.',Adaptive:'Serve oldest after 3 s of waiting. Otherwise prefer urgent jobs, then estimated cost. This is a hand-written rule.'};
+const metrics={mean:'Mean latency',wait:'Mean wait',urgent:'Urgent latency',worst:'Longest wait',rate:'Output tokens / s',p50:'P50 latency',p95:'P95 latency',p99:'P99 latency'};
+let mode='real',policy='SJF';
+function change(k){
+ mode=k;$('metric').replaceChildren();
+ for(const [id,label] of Object.entries(metrics))if(k==='sim'||!id.startsWith('p'))$('metric').add(new Option(label,id));
+ draw()
+}
+function draw(){
+ const m=$('metric').value,s=data[mode],base=s.FIFO[m],max=Math.max(...Object.values(s).map(x=>x[m]));
+ const fmt=x=>m==='rate'?x.toFixed(2):(x/1000).toFixed(2)+' s';
+ $('intro').textContent=intro[mode];$('bars').replaceChildren();
+ for(const b of $('modes').children)b.setAttribute('aria-pressed',b.textContent===modes[mode]);
+ for(const [k,v] of Object.entries(s)){
+ const b=document.createElement('button');b.className='bar';b.setAttribute('aria-pressed',k===policy);
+ b.innerHTML=k+'<div><i style="width:'+100*v[m]/max+'%"></i></div><span>'+fmt(v[m])+'</span>';
+ b.onclick=()=>{policy=k;draw()};$('bars').append(b)
+ }
+ let delta=(s[policy][m]/base-1)*100;
+ $('compare').textContent=policy+' vs FIFO · '+(Math.abs(delta)<.05?'Same to displayed precision':Math.abs(delta).toFixed(1)+'% '+(delta>0?'higher':'lower'))+' · '+(m==='rate'?'Higher':'Lower')+' is better.';
+ $('policy').textContent=policy;$('rule').textContent=rules[policy];$('timeline').replaceChildren();
+ if(mode!=='sim'){
+ const runs=(mode==='real'?data.trials:data.fixed_runs).filter(t=>t.policy===policy);
+ runs.forEach((run,i)=>{
+ const strip=document.createElement('div');strip.className='strip';
+ for(const r of run.rows){let cell=document.createElement('div');cell.className=r.label;cell.style.flex=r.service_ms;cell.textContent=r.label;cell.title=r.rule+' · wait '+(r.wait_ms/1000).toFixed(2)+' s';strip.append(cell)}
+ $('timeline').append('Run '+(i+1)+' · '+run.seconds.toFixed(2)+' s',strip)
+ });
+ $('timeline').insertAdjacentHTML('beforeend','<p>Width shows service time. Input / output cap in tokens</p>A 134/32 · <em>B 26/24 urgent</em> · C 134/8 · D 26/12 · E 26/16')
+ }
+ $('detail').textContent='Mean latency '+fmtSec(s[policy].mean)+' · Urgent '+fmtSec(s[policy].urgent)+' · Longest wait '+fmtSec(s[policy].worst)
+}
+const fmtSec=x=>(x/1000).toFixed(2)+' s';
+for(const [k,v] of Object.entries(modes)){const b=document.createElement('button');b.textContent=v;b.onclick=()=>change(k);$('modes').append(b)}
+$('metric').onchange=draw;change('real')
+</script></html>

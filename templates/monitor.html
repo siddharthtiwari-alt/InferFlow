@@ -1,0 +1,54 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>InferFlow · Live monitor</title>
+<style>
+*{box-sizing:border-box}body{background:#09131c;color:#edf6ff;font:15px/1.5 system-ui;margin:auto;max-width:1110px;padding:30px 16px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header,small,strong{color:#69e6ce}header,small{font:600 13px monospace;letter-spacing:1px}h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.05em;line-height:1.15;margin:26px 0 14px}h2{font-size:20px;margin:8px 0}p,summary{color:#bdd0de}section,article{background:#10212f;border:1px solid #284154;border-radius:16px;padding:18px;margin:14px 0}button,select{background:#1a3446;border:1px solid #385669;color:inherit;padding:8px 12px;font:inherit;border-radius:9px;cursor:pointer;max-width:100%}button{background:#69e6ce;color:#082526;font-weight:650}button:disabled{opacity:.5}#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}article{margin:0}b{display:block;font-size:clamp(21px,3vw,32px);margin-top:6px}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:8px 6px;border-bottom:1px solid #284154;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:#abbed1}.scroll{overflow:auto}tr.on{color:#69e6ce;background:#14343c}#phase,.ram{color:#ffbf79}svg{width:100%;height:90px;background:repeating-linear-gradient(#09131c 0 21px,#213641 21px 22px);margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c9dced;font:14px/1.6 monospace}summary{cursor:pointer}#notice{color:#ffbf79} @media(max-width:690px){#cards{grid-template-columns:1fr 1fr}section,article{padding:12px}table{font-size:13px}}
+</style>
+<header>INFERFLOW　/　09 <span id=badge>QWEN3 · OFFLINE REPLAY</span></header>
+<h1>Inference monitor</h1>
+<p>Three routing policies · 12 requests per run · 32-token output cap · CPU only</p>
+<nav><label>View　<select id=view></select></label><span id=phase></span></nav>
+<section id=live hidden>
+<div class=row><label>Policy　<select id=mode><option>Adaptive</option><option>Ordinary</option><option>Draft 4</option></select></label>
+<label>Clients　<select id=clients><option>1</option><option>2</option><option selected>4</option></select></label><button id=run>Start local run</button></div>
+<p id=notice role=status></p>
+<div class=row><strong id=cpu></strong><span>System · last 30 seconds · 0–100%</span><span class=ram id=ram></span></div>
+<svg viewBox="0 0 600 100" preserveAspectRatio=none aria-label="CPU and memory usage"><polyline id=c fill=none stroke="#69e6ce" stroke-width=2 /><polyline id=m fill=none stroke="#ffbf79" stroke-width=2 /></svg>
+</section>
+<p id=offline>For live CPU, RAM and streaming responses, open InferFlow.cmd and choose 2.</p>
+<div id=cards></div>
+<section><small>REQUEST LATENCY · MILLISECONDS</small><h2 id=tail></h2><p id=accept></p>
+<details><summary>What do these numbers mean?</summary><p>TTFT is time until the first streamed token. Gap is the median interval between token-bearing stream events. Throughput counts output IDs from completed requests divided by elapsed run time. Timing starts after warmup. Each client sends another request when its current one finishes. With 12 samples both P95 and P99 select the slowest request.</p></details></section>
+<section><div class=row><small>REQUEST INSPECTOR</small><select id=job aria-label="Inspect request"></select></div><p id=prompt></p><pre id=answer></pre>
+<div class=scroll><table><thead><tr><th>Job</th><th>State</th><th>Draft</th><th>Reason</th><th>Accepted / tried</th><th>TTFT ms</th><th>Total ms</th></tr></thead><tbody id=jobs></tbody></table></div></section>
+<section><small>RECORDED STRESS TEST · 96 REQUESTS</small>
+<div class=scroll><table><thead><tr><th>Policy</th><th>Clients</th><th>Tokens/s</th><th>P50 ms</th><th>P95 ms</th><th>TTFT ms</th><th>Matched</th><th>Errors</th></tr></thead><tbody id=summary></tbody></table></div>
+<p>Matches compare IDs, text and finish reason with ordinary decoding at the same client count. Split controls copy the four-client adaptive placement across two identical processes and compare outputs to Adaptive. Adaptive uses speculation benchmark priors and new draft results. A probe periodically retests low-scoring categories. Two local processes can share CPU time differently across policies.</p></section>
+<script>
+const d=__DATA__,$=id=>document.getElementById(id),put=(id,s)=>$(id).textContent=s,fmt=(x,n=0)=>x==null?'—':x.toFixed(n);
+let last={rows:[],phase:'Ready',samples:[]};
+function row(id,values,on){const tr=$(id).insertRow();if(on)tr.className='on';for(const v of values)tr.insertCell().textContent=v}
+if(d.live){$('view').add(new Option('Live session','live'));put('badge','LOCAL · QWEN3 CPU')}
+d.runs.forEach((r,i)=>{$('view').add(new Option(r.policy+(r.control?' (split)':'')+' · '+r.clients+' client(s)',i));const s=r.stats;
+row('summary',[r.policy+(r.control?' (split)':''),r.clients,fmt(s.tps,2),fmt(s.latency[0]),fmt(s.latency[1]),fmt(s.ttft),r.policy==='Ordinary'&&!r.control?'Reference':r.matches+'/12',s.failed],r.policy==='Adaptive')});
+d.prompts.forEach((p,i)=>$('job').add(new Option('Job '+(i+1),i)));
+function draw(){
+ const live=$('view').value==='live',r=live?last:d.runs[+$('view').value],s=r.stats||{},j=+$('job').value;
+ $('live').hidden=!live;$('offline').hidden=d.live;
+ put('phase',live?r.phase+(r.policy?' · '+r.policy+' / '+r.clients+' clients':''):'Recorded benchmark');
+ const busy=['Running','Warming up'].includes(r.phase);
+ for(const id of ['run','mode','clients'])$(id).disabled=busy;
+ put('notice',r.message|| (busy?'Two local backends are active. Live totals include completed requests only.':'Starts two local Qwen3 processes and releases them after the run.'));
+ $('cards').replaceChildren();for(const [k,v] of [['TOKENS / S',fmt(s.tps,2)],['TTFT P50 · MS',fmt(s.ttft)],['GAP P50 · MS',fmt(s.gap,1)],['DONE / FAILED',(s.done||0)+' / '+(s.failed||0)]]){
+ const a=document.createElement('article');a.append(document.createElement('small'),document.createElement('b'));a.firstChild.textContent=k;a.lastChild.textContent=v;$('cards').append(a)}
+ put('tail',['P50','P95','P99'].map((k,i)=>k+'  '+fmt(s.latency?.[i])).join('　 /　 '));
+ put('accept',(s.proposed?s.accepted+' of '+s.proposed+' drafts accepted · '+fmt(100*s.accepted/s.proposed,1)+'%':'No draft tokens reported')+'　·　'+fmt(s.seconds,1)+' seconds');
+ put('prompt',d.prompts[j]);put('answer',r.rows[j]?.text||r.rows[j]?.error||'Awaiting output');
+ $('jobs').replaceChildren();r.rows.forEach((a,i)=>row('jobs',[i+1,a.state,a.draft==null?'—':a.draft||'Off',a.reason||'—',a.proposed?a.accepted+' / '+a.proposed:'—',fmt(a.first),fmt(a.ms)],i===j));
+ if(live){const samples=last.samples||[],v=samples.at(-1)||[];put('cpu','CPU '+fmt(v[0],1)+'%');put('ram','RAM '+fmt(v[1],1)+'%');
+ ['c','m'].forEach((id,i)=>$(id).setAttribute('points',samples.map((x,j)=>x[i]==null?'':((60-samples.length+j)*10)+','+(100-x[i])).join(' ')))}
+}
+$('job').onchange=$('view').onchange=draw;
+async function poll(){try{const r=await fetch('status');last=await r.json();if($('view').value==='live')draw()}catch{put('notice','Connection lost. Reopen InferFlow.cmd option 2.')}setTimeout(poll,500)}
+$('run').onclick=async()=>{try{$('run').disabled=true;const r=await fetch('run?clients='+$('clients').value+'&policy='+encodeURIComponent($('mode').value),{method:'POST',headers:{'X-InferFlow':'run'}});if(!r.ok)throw Error()}catch{put('notice','Could not start the run. Check the local server.');$('run').disabled=false}};
+draw();if(d.live)poll()
+</script></html>

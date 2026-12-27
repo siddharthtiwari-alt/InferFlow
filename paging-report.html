@@ -1,0 +1,1124 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>InferFlow · Paged attention</title>
+<style>
+*{box-sizing:border-box}body{background:#09131c;color:#e8f1f9;max-width:1080px;margin:auto;padding:34px 18px;font:16px/1.5 system-ui}header,.row,nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}header,small{color:#68e7cb;font:600 13px monospace;letter-spacing:1px}h1{font-size:clamp(34px,6vw,62px);letter-spacing:-.05em;line-height:1.1;margin:32px 0 12px}h2{margin:6px 0;font-size:23px}p{color:#bdcedf;margin:8px 0 16px}section,nav{background:#10212f;border:1px solid #253e50;border-radius:17px;padding:20px;margin:14px 0}nav{padding:14px}button,select{font:inherit;background:#1a3446;border:1px solid #385669;color:inherit;border-radius:9px;padding:9px 14px;max-width:100%}button,select,input{cursor:pointer}button:last-child{background:#68e7cb;color:#092122}button:disabled{opacity:.4}#pool{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:17px 0}.page{border:1px solid #35536a;background:#0a1722;padding:12px;border-radius:12px;font:15px/1.8 monospace}.slots{display:flex;gap:4px;margin:10px 0}i{flex:1;height:32px;border-radius:4px;background:#243849}.taken{background:#68e7cb}.shared{background:#b4a1ff}.tail{background:repeating-linear-gradient(135deg,#453a2e 0 4px,#ffbf79 4px 6px)}.marked{outline:3px solid white;outline-offset:2px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}input{accent-color:#68e7cb;width:100%;margin:16px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c6b7ff;font:15px/1.7 monospace}strong{color:#68e7cb}#bar{background:#283e51;height:18px;border-radius:6px;overflow:hidden}#fill{background:#68e7cb;height:100%}#note{min-height:48px}@media(max-width:680px){#pool{grid-template-columns:repeat(2,1fr)}.grid{display:block}section{padding:14px}nav select{order:-1;width:100%}header{font-size:11px}}
+</style>
+<header>INFERFLOW　/　06 <span>OFFLINE · PYTHON REPLAY</span></header>
+<h1>One sequence, scattered blocks</h1>
+<p>Trace a request through a five-block KV pool. Each square holds one token’s key and value.</p>
+<nav><button id=prev>← Back</button><select id=stage aria-label="Replay step"></select><button id=next>Next →</button></nav>
+<section><small id=step></small><h2 id=title></h2><p id=note aria-live=polite></p>
+<div class=row><small>PHYSICAL MEMORY</small><span>Mint · private　 Purple · shared　 Stripes · slack</span></div>
+<div id=pool></div><strong id=stats></strong></section>
+<section id=inspect><div class=grid><div><small>ADDRESS TRANSLATION</small>
+<div class=row><h2>Block table</h2><select id=seq aria-label="Sequence"></select></div>
+<pre id=table></pre><label for=token>Token index · <strong id=index></strong></label><input id=token type=range min=0 value=0><pre id=map></pre></div>
+<div><small>NUMERICAL CHECK</small><h2>Last-token attention</h2>
+<p>One toy head with query [1, −1]. Moving the index highlights a memory address. The check uses the entire selected sequence.</p><pre id=check></pre></div></div></section>
+<section><small>CAPACITY PLANNING · RECORDED PROMPT LENGTHS</small><h2>How large should a block be?</h2>
+<p id=desc></p><label for=size>Tokens per block · <strong id=b></strong></label><input id=size type=range min=1 max=32 value=16>
+<div class=row><span id=allocated></span><strong id=saved></strong></div><div id=bar><div id=fill></div></div><pre id=cost></pre>
+<p>Projected KV capacity at 112 KiB per slot. The comparison uses two private paged sequences with the same block size. Metadata, weights and runtime overhead are excluded.</p></section>
+<script>
+const data={
+  "frames": [
+    {
+      "title": "A needs six slots",
+      "note": "Two four-slot blocks hold six KV pairs. Two tail slots belong to A.",
+      "tables": {
+        "A": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        }
+      },
+      "stats": {
+        "logical": 6,
+        "used": 6,
+        "shared_savings": 0,
+        "reserved": 8,
+        "slack": 2,
+        "free": 3
+      },
+      "refs": [
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        4,
+        2,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "title": "Two requests arrive",
+      "note": "B takes P2 and C takes P3. Only P4 is entirely free.",
+      "tables": {
+        "A": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        },
+        "B": {
+          "table": [
+            2
+          ],
+          "length": 4,
+          "output": [
+            3.2786209143405705,
+            2.0
+          ],
+          "reference": [
+            3.278620914340571,
+            2.0
+          ],
+          "error": 4.440892098500626e-16
+        },
+        "C": {
+          "table": [
+            3
+          ],
+          "length": 4,
+          "output": [
+            3.2786209143405705,
+            2.9999999999999996
+          ],
+          "reference": [
+            3.278620914340571,
+            3.0
+          ],
+          "error": 4.440892098500626e-16
+        }
+      },
+      "stats": {
+        "logical": 14,
+        "used": 14,
+        "shared_savings": 0,
+        "reserved": 16,
+        "slack": 2,
+        "free": 1
+      },
+      "refs": [
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "counts": [
+        4,
+        2,
+        4,
+        4,
+        0
+      ]
+    },
+    {
+      "title": "A hole opens",
+      "note": "B finishes. P2 and P4 are free but separated by C. A contiguous eight-slot request would fail without moving data.",
+      "tables": {
+        "A": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        },
+        "C": {
+          "table": [
+            3
+          ],
+          "length": 4,
+          "output": [
+            3.2786209143405705,
+            2.9999999999999996
+          ],
+          "reference": [
+            3.278620914340571,
+            3.0
+          ],
+          "error": 4.440892098500626e-16
+        }
+      },
+      "stats": {
+        "logical": 10,
+        "used": 10,
+        "shared_savings": 0,
+        "reserved": 12,
+        "slack": 2,
+        "free": 2
+      },
+      "refs": [
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      "counts": [
+        4,
+        2,
+        0,
+        4,
+        0
+      ]
+    },
+    {
+      "title": "Read across the gap",
+      "note": "D maps logical blocks 0 and 1 to P2 and P4. Select D and move from token 3 to 4.",
+      "tables": {
+        "A": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        },
+        "C": {
+          "table": [
+            3
+          ],
+          "length": 4,
+          "output": [
+            3.2786209143405705,
+            2.9999999999999996
+          ],
+          "reference": [
+            3.278620914340571,
+            3.0
+          ],
+          "error": 4.440892098500626e-16
+        },
+        "D": {
+          "table": [
+            2,
+            4
+          ],
+          "length": 8,
+          "output": [
+            7.055392037511892,
+            4.0
+          ],
+          "reference": [
+            7.055392037511892,
+            4.0
+          ],
+          "error": 0.0
+        }
+      },
+      "stats": {
+        "logical": 18,
+        "used": 18,
+        "shared_savings": 0,
+        "reserved": 20,
+        "slack": 2,
+        "free": 0
+      },
+      "refs": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "counts": [
+        4,
+        2,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "title": "Fork A into E",
+      "note": "E shares both blocks with A. Six extra logical positions need zero new physical slots.",
+      "tables": {
+        "A": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        },
+        "C": {
+          "table": [
+            3
+          ],
+          "length": 4,
+          "output": [
+            3.2786209143405705,
+            2.9999999999999996
+          ],
+          "reference": [
+            3.278620914340571,
+            3.0
+          ],
+          "error": 4.440892098500626e-16
+        },
+        "D": {
+          "table": [
+            2,
+            4
+          ],
+          "length": 8,
+          "output": [
+            7.055392037511892,
+            4.0
+          ],
+          "reference": [
+            7.055392037511892,
+            4.0
+          ],
+          "error": 0.0
+        },
+        "E": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        }
+      },
+      "stats": {
+        "logical": 24,
+        "used": 18,
+        "shared_savings": 6,
+        "reserved": 20,
+        "slack": 2,
+        "free": 0
+      },
+      "refs": [
+        2,
+        2,
+        1,
+        1,
+        1
+      ],
+      "counts": [
+        4,
+        2,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "title": "Pool full \u00b7 write deferred",
+      "note": "E needs a private tail. Neither free tail slot can be written safely under this policy. Both sequences stay intact.",
+      "tables": {
+        "A": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        },
+        "C": {
+          "table": [
+            3
+          ],
+          "length": 4,
+          "output": [
+            3.2786209143405705,
+            2.9999999999999996
+          ],
+          "reference": [
+            3.278620914340571,
+            3.0
+          ],
+          "error": 4.440892098500626e-16
+        },
+        "D": {
+          "table": [
+            2,
+            4
+          ],
+          "length": 8,
+          "output": [
+            7.055392037511892,
+            4.0
+          ],
+          "reference": [
+            7.055392037511892,
+            4.0
+          ],
+          "error": 0.0
+        },
+        "E": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        }
+      },
+      "stats": {
+        "logical": 24,
+        "used": 18,
+        "shared_savings": 6,
+        "reserved": 20,
+        "slack": 2,
+        "free": 0
+      },
+      "refs": [
+        2,
+        2,
+        1,
+        1,
+        1
+      ],
+      "counts": [
+        4,
+        2,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "title": "C finishes",
+      "note": "P3 returns to the free list. E can now retry.",
+      "tables": {
+        "A": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        },
+        "D": {
+          "table": [
+            2,
+            4
+          ],
+          "length": 8,
+          "output": [
+            7.055392037511892,
+            4.0
+          ],
+          "reference": [
+            7.055392037511892,
+            4.0
+          ],
+          "error": 0.0
+        },
+        "E": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        }
+      },
+      "stats": {
+        "logical": 20,
+        "used": 14,
+        "shared_savings": 6,
+        "reserved": 16,
+        "slack": 2,
+        "free": 1
+      },
+      "refs": [
+        2,
+        2,
+        1,
+        0,
+        1
+      ],
+      "counts": [
+        4,
+        2,
+        4,
+        0,
+        4
+      ]
+    },
+    {
+      "title": "Copy on write",
+      "note": "E copies the two valid entries of P1 to P3 and appends its own token. A keeps P1. Both still share P0.",
+      "tables": {
+        "A": {
+          "table": [
+            0,
+            1
+          ],
+          "length": 6,
+          "output": [
+            5.114820695776472,
+            1.0
+          ],
+          "reference": [
+            5.114820695776472,
+            0.9999999999999999
+          ],
+          "error": 1.1102230246251565e-16
+        },
+        "D": {
+          "table": [
+            2,
+            4
+          ],
+          "length": 8,
+          "output": [
+            7.055392037511892,
+            4.0
+          ],
+          "reference": [
+            7.055392037511892,
+            4.0
+          ],
+          "error": 0.0
+        },
+        "E": {
+          "table": [
+            0,
+            3
+          ],
+          "length": 7,
+          "output": [
+            5.2242987817231095,
+            1.2322921447341677
+          ],
+          "reference": [
+            5.22429878172311,
+            1.232292144734168
+          ],
+          "error": 8.881784197001252e-16
+        }
+      },
+      "stats": {
+        "logical": 21,
+        "used": 17,
+        "shared_savings": 4,
+        "reserved": 20,
+        "slack": 3,
+        "free": 0
+      },
+      "refs": [
+        2,
+        1,
+        1,
+        1,
+        1
+      ],
+      "counts": [
+        4,
+        2,
+        4,
+        3,
+        4
+      ]
+    },
+    {
+      "title": "Release A",
+      "note": "P1 is free. P0 remains alive because E still needs it.",
+      "tables": {
+        "D": {
+          "table": [
+            2,
+            4
+          ],
+          "length": 8,
+          "output": [
+            7.055392037511892,
+            4.0
+          ],
+          "reference": [
+            7.055392037511892,
+            4.0
+          ],
+          "error": 0.0
+        },
+        "E": {
+          "table": [
+            0,
+            3
+          ],
+          "length": 7,
+          "output": [
+            5.2242987817231095,
+            1.2322921447341677
+          ],
+          "reference": [
+            5.22429878172311,
+            1.232292144734168
+          ],
+          "error": 8.881784197001252e-16
+        }
+      },
+      "stats": {
+        "logical": 15,
+        "used": 15,
+        "shared_savings": 0,
+        "reserved": 16,
+        "slack": 1,
+        "free": 1
+      },
+      "refs": [
+        1,
+        0,
+        1,
+        1,
+        1
+      ],
+      "counts": [
+        4,
+        0,
+        4,
+        3,
+        4
+      ]
+    },
+    {
+      "title": "All blocks returned",
+      "note": "The free list has all five blocks. No sequence owns a slot.",
+      "tables": {},
+      "stats": {
+        "logical": 0,
+        "used": 0,
+        "shared_savings": 0,
+        "reserved": 0,
+        "slack": 0,
+        "free": 5
+      },
+      "refs": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "length": 115,
+  "prefix": 100,
+  "sizes": [
+    {
+      "logical": 230,
+      "used": 130,
+      "shared_savings": 100,
+      "reserved": 130,
+      "slack": 0,
+      "free": 100,
+      "size": 1,
+      "blocks": 130,
+      "private": 230,
+      "mib": 14.21875
+    },
+    {
+      "logical": 230,
+      "used": 130,
+      "shared_savings": 100,
+      "reserved": 132,
+      "slack": 2,
+      "free": 50,
+      "size": 2,
+      "blocks": 66,
+      "private": 232,
+      "mib": 14.4375
+    },
+    {
+      "logical": 230,
+      "used": 131,
+      "shared_savings": 99,
+      "reserved": 135,
+      "slack": 4,
+      "free": 33,
+      "size": 3,
+      "blocks": 45,
+      "private": 234,
+      "mib": 14.765625
+    },
+    {
+      "logical": 230,
+      "used": 130,
+      "shared_savings": 100,
+      "reserved": 132,
+      "slack": 2,
+      "free": 25,
+      "size": 4,
+      "blocks": 33,
+      "private": 232,
+      "mib": 14.4375
+    },
+    {
+      "logical": 230,
+      "used": 130,
+      "shared_savings": 100,
+      "reserved": 130,
+      "slack": 0,
+      "free": 20,
+      "size": 5,
+      "blocks": 26,
+      "private": 230,
+      "mib": 14.21875
+    },
+    {
+      "logical": 230,
+      "used": 134,
+      "shared_savings": 96,
+      "reserved": 144,
+      "slack": 10,
+      "free": 16,
+      "size": 6,
+      "blocks": 24,
+      "private": 240,
+      "mib": 15.75
+    },
+    {
+      "logical": 230,
+      "used": 132,
+      "shared_savings": 98,
+      "reserved": 140,
+      "slack": 8,
+      "free": 14,
+      "size": 7,
+      "blocks": 20,
+      "private": 238,
+      "mib": 15.3125
+    },
+    {
+      "logical": 230,
+      "used": 134,
+      "shared_savings": 96,
+      "reserved": 144,
+      "slack": 10,
+      "free": 12,
+      "size": 8,
+      "blocks": 18,
+      "private": 240,
+      "mib": 15.75
+    },
+    {
+      "logical": 230,
+      "used": 131,
+      "shared_savings": 99,
+      "reserved": 135,
+      "slack": 4,
+      "free": 11,
+      "size": 9,
+      "blocks": 15,
+      "private": 234,
+      "mib": 14.765625
+    },
+    {
+      "logical": 230,
+      "used": 130,
+      "shared_savings": 100,
+      "reserved": 140,
+      "slack": 10,
+      "free": 10,
+      "size": 10,
+      "blocks": 14,
+      "private": 240,
+      "mib": 15.3125
+    },
+    {
+      "logical": 230,
+      "used": 131,
+      "shared_savings": 99,
+      "reserved": 143,
+      "slack": 12,
+      "free": 9,
+      "size": 11,
+      "blocks": 13,
+      "private": 242,
+      "mib": 15.640625
+    },
+    {
+      "logical": 230,
+      "used": 134,
+      "shared_savings": 96,
+      "reserved": 144,
+      "slack": 10,
+      "free": 8,
+      "size": 12,
+      "blocks": 12,
+      "private": 240,
+      "mib": 15.75
+    },
+    {
+      "logical": 230,
+      "used": 139,
+      "shared_savings": 91,
+      "reserved": 143,
+      "slack": 4,
+      "free": 7,
+      "size": 13,
+      "blocks": 11,
+      "private": 234,
+      "mib": 15.640625
+    },
+    {
+      "logical": 230,
+      "used": 132,
+      "shared_savings": 98,
+      "reserved": 154,
+      "slack": 22,
+      "free": 7,
+      "size": 14,
+      "blocks": 11,
+      "private": 252,
+      "mib": 16.84375
+    },
+    {
+      "logical": 230,
+      "used": 140,
+      "shared_savings": 90,
+      "reserved": 150,
+      "slack": 10,
+      "free": 6,
+      "size": 15,
+      "blocks": 10,
+      "private": 240,
+      "mib": 16.40625
+    },
+    {
+      "logical": 230,
+      "used": 134,
+      "shared_savings": 96,
+      "reserved": 160,
+      "slack": 26,
+      "free": 6,
+      "size": 16,
+      "blocks": 10,
+      "private": 256,
+      "mib": 17.5
+    },
+    {
+      "logical": 230,
+      "used": 145,
+      "shared_savings": 85,
+      "reserved": 153,
+      "slack": 8,
+      "free": 5,
+      "size": 17,
+      "blocks": 9,
+      "private": 238,
+      "mib": 16.734375
+    },
+    {
+      "logical": 230,
+      "used": 140,
+      "shared_savings": 90,
+      "reserved": 162,
+      "slack": 22,
+      "free": 5,
+      "size": 18,
+      "blocks": 9,
+      "private": 252,
+      "mib": 17.71875
+    },
+    {
+      "logical": 230,
+      "used": 135,
+      "shared_savings": 95,
+      "reserved": 171,
+      "slack": 36,
+      "free": 5,
+      "size": 19,
+      "blocks": 9,
+      "private": 266,
+      "mib": 18.703125
+    },
+    {
+      "logical": 230,
+      "used": 130,
+      "shared_savings": 100,
+      "reserved": 140,
+      "slack": 10,
+      "free": 5,
+      "size": 20,
+      "blocks": 7,
+      "private": 240,
+      "mib": 15.3125
+    },
+    {
+      "logical": 230,
+      "used": 146,
+      "shared_savings": 84,
+      "reserved": 168,
+      "slack": 22,
+      "free": 4,
+      "size": 21,
+      "blocks": 8,
+      "private": 252,
+      "mib": 18.375
+    },
+    {
+      "logical": 230,
+      "used": 142,
+      "shared_savings": 88,
+      "reserved": 176,
+      "slack": 34,
+      "free": 4,
+      "size": 22,
+      "blocks": 8,
+      "private": 264,
+      "mib": 19.25
+    },
+    {
+      "logical": 230,
+      "used": 138,
+      "shared_savings": 92,
+      "reserved": 138,
+      "slack": 0,
+      "free": 4,
+      "size": 23,
+      "blocks": 6,
+      "private": 230,
+      "mib": 15.09375
+    },
+    {
+      "logical": 230,
+      "used": 134,
+      "shared_savings": 96,
+      "reserved": 144,
+      "slack": 10,
+      "free": 4,
+      "size": 24,
+      "blocks": 6,
+      "private": 240,
+      "mib": 15.75
+    },
+    {
+      "logical": 230,
+      "used": 130,
+      "shared_savings": 100,
+      "reserved": 150,
+      "slack": 20,
+      "free": 4,
+      "size": 25,
+      "blocks": 6,
+      "private": 250,
+      "mib": 16.40625
+    },
+    {
+      "logical": 230,
+      "used": 152,
+      "shared_savings": 78,
+      "reserved": 182,
+      "slack": 30,
+      "free": 3,
+      "size": 26,
+      "blocks": 7,
+      "private": 260,
+      "mib": 19.90625
+    },
+    {
+      "logical": 230,
+      "used": 149,
+      "shared_savings": 81,
+      "reserved": 189,
+      "slack": 40,
+      "free": 3,
+      "size": 27,
+      "blocks": 7,
+      "private": 270,
+      "mib": 20.671875
+    },
+    {
+      "logical": 230,
+      "used": 146,
+      "shared_savings": 84,
+      "reserved": 196,
+      "slack": 50,
+      "free": 3,
+      "size": 28,
+      "blocks": 7,
+      "private": 280,
+      "mib": 21.4375
+    },
+    {
+      "logical": 230,
+      "used": 143,
+      "shared_savings": 87,
+      "reserved": 145,
+      "slack": 2,
+      "free": 3,
+      "size": 29,
+      "blocks": 5,
+      "private": 232,
+      "mib": 15.859375
+    },
+    {
+      "logical": 230,
+      "used": 140,
+      "shared_savings": 90,
+      "reserved": 150,
+      "slack": 10,
+      "free": 3,
+      "size": 30,
+      "blocks": 5,
+      "private": 240,
+      "mib": 16.40625
+    },
+    {
+      "logical": 230,
+      "used": 137,
+      "shared_savings": 93,
+      "reserved": 155,
+      "slack": 18,
+      "free": 3,
+      "size": 31,
+      "blocks": 5,
+      "private": 248,
+      "mib": 16.953125
+    },
+    {
+      "logical": 230,
+      "used": 134,
+      "shared_savings": 96,
+      "reserved": 160,
+      "slack": 26,
+      "free": 3,
+      "size": 32,
+      "blocks": 5,
+      "private": 256,
+      "mib": 17.5
+    }
+  ]
+}, $=id=>document.getElementById(id), put=(id,s)=>$(id).textContent=s;
+const stage=$('stage'),seq=$('seq'),token=$('token'),size=$('size');
+data.frames.forEach((f,i)=>stage.add(new Option((i+1)+' · '+f.title,i)));
+function show(i){
+ stage.selectedIndex=i;const f=data.frames[i],s=f.stats;
+ $('prev').disabled=i===0;$('next').disabled=i===data.frames.length-1;
+ put('step','STEP '+(i+1)+' / '+data.frames.length);put('title',f.title);put('note',f.note);
+ put('stats',s.logical+' logical tokens　·　'+s.used+' occupied slots　·　'+s.slack+' slack　·　'+s.free+' free blocks');
+ seq.replaceChildren();$('pool').replaceChildren();
+ for(const n of Object.keys(f.tables))seq.add(new Option('Request '+n,n))
+ f.refs.forEach((r,p)=>{
+ const owners=Object.keys(f.tables).filter(n=>f.tables[n].table.includes(p));
+ const el=document.createElement('div');el.className='page';el.textContent='P'+p+' · '+(owners.join('+')||'free');
+ const slots=document.createElement('div');slots.className='slots';
+ for(let j=0;j<4;j++){const cell=document.createElement('i');cell.id='s'+p+'-'+j;cell.className=j<f.counts[p]?(r>1?'shared':'taken'):r?'tail':'';slots.append(cell)}
+ el.append(slots,'refs '+r);$('pool').append(el)})
+ $('inspect').hidden=!seq.length;if(seq.length){seq.selectedIndex=seq.length-1;choose()}
+}
+function choose(){
+ const t=data.frames[stage.selectedIndex].tables[seq.value];
+ token.max=t.length-1;token.value=t.length-1;
+ put('table',t.table.map((p,i)=>'L'+i+' → P'+p).join('     '));
+ const fmt=a=>a.map(x=>x.toFixed(6)).join(', ');
+ put('check','Paged   ['+fmt(t.output)+']\nDense   ['+fmt(t.reference)+']\nMax absolute error  '+t.error.toExponential(2));locate()
+}
+function locate(){
+ const j=+token.value,l=Math.floor(j/4),p=data.frames[stage.selectedIndex].tables[seq.value].table[l];
+ document.querySelectorAll('.marked').forEach(c=>c.classList.remove('marked'));$('s'+p+'-'+j%4).classList.add('marked');
+ put('index',j);put('map','floor('+j+' / 4) = L'+l+' → P'+p+'\n'+j+' mod 4 = offset '+j%4)
+}
+put('desc','Two '+data.length+'-token requests share their first '+data.prefix+' token IDs. Only whole prefix blocks remain shared after both append different endings.');
+function budget(){
+ const r=data.sizes[size.value-1];put('b',r.size);put('allocated',r.reserved+' of '+r.private+' baseline slots');put('saved',((1-r.reserved/r.private)*100).toFixed(1)+'% saved');
+ $('fill').style.width=100*r.reserved/r.private+'%';
+ put('cost',r.blocks+' physical blocks · '+r.shared_savings+' shared slots · '+r.slack+' slack\n'+(r.private*112/1024).toFixed(2)+' MiB private → '+r.mib.toFixed(2)+' MiB shared')
+}
+stage.onchange=()=>show(stage.selectedIndex);$('next').onclick=()=>show(stage.selectedIndex+1);$('prev').onclick=()=>show(stage.selectedIndex-1);seq.onchange=choose;token.oninput=locate;size.oninput=budget;show(0);budget()
+</script></html>

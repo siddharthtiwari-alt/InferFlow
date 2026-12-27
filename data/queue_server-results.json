@@ -1,0 +1,267 @@
+{
+  "trials": {
+    "Solo": {
+      "rows": [
+        {
+          "event": "done",
+          "id": "trial-1-request-1",
+          "state": "done",
+          "wait_ms": 0.15799998072907329,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 130.35970000782982,
+          "service_ms": 1185.1371999946423,
+          "total_ms": 1185.2951999753714,
+          "size": "Short",
+          "client_visible_ms": 136.3806999870576,
+          "client_ms": 1192.3841999960132
+        }
+      ],
+      "seconds": 1.1925049999845214,
+      "tokens_s": 26.834269039052547
+    },
+    "Three": {
+      "rows": [
+        {
+          "event": "done",
+          "id": "trial-2-request-1",
+          "state": "done",
+          "wait_ms": 0.16610004240646958,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 129.83320001512766,
+          "service_ms": 1183.422399975825,
+          "total_ms": 1183.5885000182316,
+          "size": "Short",
+          "client_visible_ms": 135.77100000111386,
+          "client_ms": 1192.511299974285
+        },
+        {
+          "event": "done",
+          "id": "trial-2-request-2",
+          "state": "done",
+          "wait_ms": 1171.010699996259,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 125.81620004493743,
+          "service_ms": 1206.2653999892063,
+          "total_ms": 2377.2760999854654,
+          "size": "Short",
+          "client_visible_ms": 1308.3232999779284,
+          "client_ms": 2392.174199980218
+        },
+        {
+          "event": "done",
+          "id": "trial-2-request-3",
+          "state": "done",
+          "wait_ms": 2368.1672000093386,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 128.162799985148,
+          "service_ms": 1194.3431999534369,
+          "total_ms": 3562.5103999627754,
+          "size": "Short",
+          "client_visible_ms": 2505.71850000415,
+          "client_ms": 3573.700300010387
+        }
+      ],
+      "seconds": 3.5914330999949016,
+      "tokens_s": 26.730276557326455
+    },
+    "Five": {
+      "rows": [
+        {
+          "event": "done",
+          "id": "trial-3-request-1",
+          "state": "done",
+          "wait_ms": 0.11660001473501325,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 128.00399999832734,
+          "service_ms": 1208.3747999859042,
+          "total_ms": 1208.4914000006393,
+          "size": "Short",
+          "client_visible_ms": 132.71080004051328,
+          "client_ms": 1216.5531000355259
+        },
+        {
+          "event": "done",
+          "id": "trial-3-request-2",
+          "state": "done",
+          "wait_ms": 1202.6229000184685,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 128.30569996731356,
+          "service_ms": 1254.6582999639213,
+          "total_ms": 2457.28119998239,
+          "size": "Short",
+          "client_visible_ms": 1336.176099954173,
+          "client_ms": 2468.258099979721
+        },
+        {
+          "event": "done",
+          "id": "trial-3-request-3",
+          "state": "done",
+          "wait_ms": 2451.4745000051335,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 178.9144000504166,
+          "service_ms": 1312.0923999813385,
+          "total_ms": 3763.566899986472,
+          "size": "Short",
+          "client_visible_ms": 2635.694299999159,
+          "client_ms": 3772.590400010813
+        },
+        {
+          "event": "done",
+          "id": "trial-3-request-4",
+          "state": "done",
+          "wait_ms": 3754.1676000109874,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 131.0245000058785,
+          "service_ms": 1178.4748999634758,
+          "total_ms": 4932.642499974463,
+          "size": "Short",
+          "client_visible_ms": 3894.6560000185855,
+          "client_ms": 4945.360100013204
+        },
+        {
+          "event": "done",
+          "id": "trial-3-request-5",
+          "state": "done",
+          "wait_ms": 4923.427500005346,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 149.31569999316707,
+          "service_ms": 1213.5035000392236,
+          "total_ms": 6136.931000044569,
+          "size": "Short",
+          "client_visible_ms": 5082.1135000442155,
+          "client_ms": 6148.322300054133
+        }
+      ],
+      "seconds": 6.173990499984939,
+      "tokens_s": 25.91516783195412
+    },
+    "Long first": {
+      "rows": [
+        {
+          "event": "done",
+          "id": "trial-4-request-1",
+          "state": "done",
+          "wait_ms": 0.13040000339969993,
+          "input_tokens": 458,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 2345.177799987141,
+          "service_ms": 3596.538200043142,
+          "total_ms": 3596.6686000465415,
+          "size": "Long",
+          "client_visible_ms": 2350.2106000087224,
+          "client_ms": 3607.6053000288084
+        },
+        {
+          "event": "done",
+          "id": "trial-4-request-2",
+          "state": "done",
+          "wait_ms": 3590.002400043886,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 160.8550000237301,
+          "service_ms": 1199.4145999778993,
+          "total_ms": 4789.4170000217855,
+          "size": "Short",
+          "client_visible_ms": 3757.5044999830425,
+          "client_ms": 4800.169199996162
+        },
+        {
+          "event": "done",
+          "id": "trial-4-request-3",
+          "state": "done",
+          "wait_ms": 4784.850800002459,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 137.19630002742633,
+          "service_ms": 1202.3957999772392,
+          "total_ms": 5987.246599979699,
+          "size": "Short",
+          "client_visible_ms": 4926.757999986876,
+          "client_ms": 5994.333699985873
+        }
+      ],
+      "seconds": 6.005791999981739,
+      "tokens_s": 15.984569562231243
+    },
+    "Long last": {
+      "rows": [
+        {
+          "event": "done",
+          "id": "trial-5-request-1",
+          "state": "done",
+          "wait_ms": 0.12489996151998639,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 136.3880999851972,
+          "service_ms": 1176.2976000318304,
+          "total_ms": 1176.4224999933504,
+          "size": "Short",
+          "client_visible_ms": 141.34670002385974,
+          "client_ms": 1185.2599999983795
+        },
+        {
+          "event": "done",
+          "id": "trial-5-request-2",
+          "state": "done",
+          "wait_ms": 1170.451799989678,
+          "input_tokens": 26,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 132.960400020238,
+          "service_ms": 1187.748999975156,
+          "total_ms": 2358.200799964834,
+          "size": "Short",
+          "client_visible_ms": 1309.0925999567844,
+          "client_ms": 2366.450299974531
+        },
+        {
+          "event": "done",
+          "id": "trial-5-request-3",
+          "state": "done",
+          "wait_ms": 2353.0209999880753,
+          "input_tokens": 458,
+          "output_tokens": 32,
+          "stop": "limit",
+          "engine_ttft_ms": 2243.082399945706,
+          "service_ms": 3678.8988999905996,
+          "total_ms": 6031.919899978675,
+          "size": "Long",
+          "client_visible_ms": 4601.432199997362,
+          "client_ms": 6039.650399994571
+        }
+      ],
+      "seconds": 6.050709699979052,
+      "tokens_s": 15.8659074323682
+    }
+  },
+  "summary": {
+    "waiting": 0,
+    "capacity": 8,
+    "active": null,
+    "completed": 16,
+    "failed": 0,
+    "rejected": 0
+  }
+}

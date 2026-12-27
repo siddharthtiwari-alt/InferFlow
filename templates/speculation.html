@@ -1,0 +1,56 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>InferFlow · Draft and verify</title>
+<style>
+*{box-sizing:border-box}body{background:#09131c;color:#eef6fc;font:16px/1.55 system-ui;margin:auto;max-width:1020px;padding:32px 16px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}header,small,strong{color:#69e6ce}header,small{font:600 13px monospace;letter-spacing:1px}h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.05em;line-height:1.1;margin:32px 0 10px}h2{font-size:21px;margin:8px 0}p,summary{color:#bdd0de}section{background:#10212f;border:1px solid #284154;border-radius:18px;padding:20px;margin:16px 0}button,select{background:#1a3446;border:1px solid #385669;color:inherit;padding:9px 14px;font:inherit;border-radius:10px;cursor:pointer}button[aria-pressed=true]{background:#69e6ce;color:#082526}button:disabled{opacity:.45}nav{justify-content:flex-start}i{display:block;height:10px;background:#69e6ce;border-radius:5px;margin:6px 0 13px}i.base{background:#b8a5ff}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c9dced;font:15px/1.65 monospace}input{accent-color:#69e6ce;width:100%;margin:18px 0}b{display:inline-block;margin:4px;background:#253a4b;padding:6px 9px;border-radius:6px;font:15px monospace}.yes{color:#69e6ce}.no{color:#ffbf79}.bonus{color:#c4adff}summary{cursor:pointer}#bars{margin:22px 0}#draft{min-height:48px} @media(max-width:600px){section{padding:13px}button{padding:8px 10px}body{font-size:15px}}
+</style>
+<header>INFERFLOW　/　08 <span>QWEN3 · LOCAL CPU RECORDING</span></header>
+<h1>When does guessing help?</h1>
+<p>Compare ordinary generation with two n-gram draft lengths. Each bar shows the median of three real requests. Shorter is faster.</p>
+<nav id=choices></nav>
+<section><div class=row><small>NATIVE LLAMA.CPP</small><select aria-label="Timing metric" id=metric><option value=total_ms>Total time</option><option value=decode_ms>Decode time</option><option value=ttft_ms>First token</option></select></div>
+<p id=question></p><div id=bars></div>
+<p>Accepted / proposed counts are pooled over three trials. Matches compare each run with its ordinary counterpart using output IDs, text and stop reason.</p>
+<details><summary>Inspect individual requests</summary><div class=row><select id=run aria-label="Recorded request"></select></div><pre id=sample></pre></details></section>
+<section><div class=row><small>PYTHON WALKTHROUGH</small><select id=k aria-label="Draft length"><option value=4>Draft 4</option><option value=8>Draft 8</option></select></div>
+<h2>Follow the first mismatch</h2>
+<p>This separate replay looks for repeated triples in the first baseline completion. It checks guesses against recorded token IDs. Native drafting can also use prompt history and different lookup rules.</p>
+<div class=row><button id=prev>Back</button><strong id=pos></strong><button id=next>Next</button><button id=miss>Next rejection</button></div>
+<input type=range min=0 value=0 id=step aria-label="Verification step">
+<pre id=suffix></pre><small>PROPOSED TOKEN IDS</small><div id=draft></div>
+<small>EMITTED TOKEN IDS</small><div id=emit></div><p id=note></p>
+<span class=yes>Mint · accepted</span>　<span class=no>Amber · mismatch</span>　<span class=bonus>Lavender · target</span>　Gray · discarded</section>
+<section><small>SEPARATE SAMPLING EXPERIMENT</small><h2>Can a biased draft preserve the target?</h2>
+<p>20,000 random draws from a toy vocabulary. We accept with probability min(1, target / draft), then replace a rejected guess using the normalized positive part of target minus draft.</p><pre id=sim></pre></section>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id),put=(id,s)=>$(id).textContent=s;
+let name='Pattern',rows,trace;
+for(const n of Object.keys(data.cases)){let b=document.createElement('button');b.textContent=n;b.onclick=()=>{name=n;load()};$('choices').append(b)}
+function bars(){
+ const arr=data.stats.filter(r=>r.case===name),key=$('metric').value,max=Math.max(...arr.map(r=>r[key]));
+ $('bars').replaceChildren();
+ for(const r of arr){
+ const label=document.createElement('div'),bar=document.createElement('i'),info=document.createElement('p');
+ label.textContent=(r.draft?'Draft '+r.draft:'Ordinary')+' · '+r[key].toFixed(1)+' ms'+(r.draft?' · '+(arr[0][key]/r[key]).toFixed(2)+'× speedup':'');
+ bar.style.width=100*r[key]/max+'%';if(!r.draft)bar.className='base';
+ $('bars').append(label,bar);if(r.draft){info.textContent=r.accepted+' / '+r.proposed+' accepted · '+r.matches+'/3 matched';$('bars').append(info)}
+ }}
+function sample(){const r=rows[$('run').selectedIndex];put('sample',r.ids.length+' streamed IDs · '+r.total_ms.toFixed(1)+' ms · '+r.stop+'\n'+r.text+'\n\n'+r.ids.join(' '))}
+function chips(id,ids,style){$(id).replaceChildren();if(!ids.length)put(id,'No match in history');ids.forEach((x,j)=>{const b=document.createElement('b');b.textContent=x;b.className=style(j);$(id).append(b)})}
+function show(i){
+ const f=trace[i];$('step').value=i;put('pos','Step '+(i+1)+' / '+trace.length);
+ $('prev').disabled=i===0;$('next').disabled=i===trace.length-1;
+ const m=trace.findIndex((v,j)=>j>i&&v.hits<v.draft.length);$('miss').disabled=m<0;$('miss').onclick=()=>show(m);
+ put('suffix','History tail · '+(f.suffix.join(' ')||'empty')+'\nCommitted before step · '+f.position);
+ chips('draft',f.draft,j=>j<f.hits?'yes':j===f.hits?'no':'');
+ chips('emit',f.emitted,j=>j<f.hits?'yes':'bonus');
+ put('note',!f.draft.length?'No proposal. Emit one target token.':f.hits<f.draft.length?'Keep the matching prefix and correct the first mismatch. Discard later guesses.':f.emitted.length>f.hits?'All guesses matched. Emit an extra target token.':'All guesses matched at the recording boundary.')
+}
+function reset(){trace=data.traces[name][$('k').value];$('step').max=trace.length-1;show(Math.max(0,trace.findIndex(f=>f.draft.length)))}
+function load(){
+ for(const b of $('choices').children)b.setAttribute('aria-pressed',b.textContent===name);
+ put('question',data.cases[name]);rows=data.rows.filter(r=>r.case===name);$('run').replaceChildren();
+ rows.forEach(r=>$('run').add(new Option('Trial '+r.trial+' · '+(r.draft?'Draft '+r.draft:'Ordinary'))));sample();bars();reset()
+}
+$('run').onchange=sample;$('metric').onchange=bars;$('k').onchange=reset;$('step').oninput=()=>show(+$('step').value);$('next').onclick=()=>show(+$('step').value+1);$('prev').onclick=()=>show(+$('step').value-1);
+const d=data.demo;put('sim','          A       B       C\nDraft     60%     30%     10%\nTarget    20%     50%     30%\nObserved  '+d.counts.map(n=>(100*n/d.trials).toFixed(2)+'%').join('  '));load()
+</script></html>

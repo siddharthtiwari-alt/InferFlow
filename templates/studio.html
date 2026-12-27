@@ -1,0 +1,56 @@
+<!doctype html><html lang="en" data-live="off"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InferFlow · Inference studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1018;color:#f0f4fa;font:15px/1.55 system-ui}main{max-width:1210px;padding:0 24px 48px;margin:auto}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:21px 0;border-bottom:1px solid #2b3441}
+.logo{display:flex;gap:11px;align-items:center;font-weight:700;font-size:22px;letter-spacing:-1px}
+small,code{font:600 12px/1.6 Consolas,monospace;letter-spacing:1.2px;color:#76e5cf}h1{font-size:clamp(32px,4.5vw,56px);letter-spacing:-.055em;line-height:1.12;margin:8px 0}h2{font-size:26px;letter-spacing:-.7px;margin:3px 0}
+p{color:#b4c0d0;margin:10px 0}button,a,select{color:inherit;background:#1a2636;border:1px solid #334254;font:inherit;border-radius:9px;padding:9px 15px;cursor:pointer;text-decoration:none}
+button:hover,a:hover,select:hover{border-color:#70e7ce}a.primary{color:#052620;background:#70e7ce;font-weight:650}a[hidden]{display:none}
+.hero{padding:32px 0 23px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}article,section,nav{border:1px solid #283445;border-radius:16px;background:#111b28}article{padding:16px 20px}article strong{display:block;font:600 34px/1.4 system-ui;letter-spacing:-1.5px}article span{color:#bcc8d9;font-size:14px}
+.grid{display:grid;grid-template-columns:245px 1fr;gap:16px;margin-top:20px}nav{padding:10px}nav button{display:flex;gap:14px;align-items:center;background:transparent;border:1px solid transparent;width:100%;padding:11px 12px;text-align:left}
+nav button[aria-pressed=true]{background:#183632;color:#78edd2;border-color:#24574e}nav code{color:#869ab3}section{padding:22px 28px;min-width:0}
+#bars{display:grid;gap:14px;margin:26px 0}.metric{display:grid;grid-template-columns:155px 1fr 100px;align-items:center;gap:12px;font-size:14px}
+.track{background:#222f41;border-radius:5px;height:14px;overflow:hidden}.track i{display:block;background:#72e3cb;height:100%;border-radius:5px}.metric.alt i{background:#ac9bf3}.metric b{text-align:right;font:15px Consolas,monospace}
+#note{padding:14px 0 0;border-top:1px solid #29384a}#mode{color:#ffca84}footer{color:#9aaec5;margin-top:20px;font-size:13px}
+@media(max-width:780px){main{padding:0 14px 30px}.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}nav{display:flex;overflow:auto}nav button{width:auto;flex:none;padding:8px;gap:6px}section{padding:16px}.metric{grid-template-columns:1fr auto;gap:6px}.track{grid-column:1/-1;grid-row:2}.metric b{grid-row:1;grid-column:2}article{padding:12px}article strong{font-size:27px}.hero{padding:22px 0 14px}}
+</style>
+<main>
+<header><div class=logo><svg width=36 height=32 viewBox="0 0 36 32" fill="none" stroke="#70e7ce" stroke-width="4" stroke-linecap="round"><path d="M3 8h8l12 16h10M3 24h8l12-16h10"/><path d="M3 16h6m18 0h6" stroke="#ac9bf3"/></svg>InferFlow</div>
+<div class=row><code id=mode>OFFLINE REPLAY</code><a hidden class=primary id=live href="monitor/">Live monitor ↗</a></div></header>
+<div class=hero><small>QWEN3 0.6B　 /　 CPU INFERENCE</small><h1>Inference studio</h1>
+<p>Explore nine experiments on latency, memory and throughput. Select a result to see how it was measured.</p></div>
+<div class=cards>
+<article><small>PREFIX REUSE</small><strong id=cache></strong><span>First token · exact repeat</span></article>
+<article><small>SPECULATION</small><strong id=spec></strong><span>Total speedup · repetition</span></article>
+<article><small>STRESS TEST</small><strong id=count></strong><span id=fails></span></article>
+<article><small>OUTPUT MATCHES</small><strong id=matched></strong><span>IDs, text and stop reason</span></article>
+</div>
+<div class=grid><nav aria-label="Experiments" id=tabs></nav><section>
+<div class=row><div><small id=type></small><h2 id=title></h2></div><a class=primary id=lab>Explore lab ↗</a></div>
+<div id=bars></div><p id=note></p><p id=explain></p>
+</section></div>
+<footer id=foot>Open InferFlow.cmd and choose 2 to run the local monitor. All recorded experiments work without model weights.</footer>
+</main>
+<script>
+const d=__DATA__, $=id=>document.getElementById(id), put=(id,v)=>$(id).textContent=v;
+if(document.documentElement.dataset.live==='on'){$('live').hidden=false;put('mode','LOCAL SERVER');put('foot','Charts show saved runs. Open Live monitor for a new 12-request workload on this computer.')}
+const ratio=i=>{const [a,b]=Object.values(d.panels[i].values);return (a/b).toFixed(2)+'×'};
+put('cache',ratio(4));put('spec',ratio(7));put('count',d.requests);put('fails',d.failures+' failures · recorded requests');put('matched',d.matches+' / '+d.comparisons);
+const num=i=>String(i+1).padStart(2,'0');
+d.panels.forEach((p,i)=>{const b=document.createElement('button'),n=document.createElement('code');n.textContent=num(i);b.append(n,p.title);b.onclick=()=>{location.hash='lab-'+(i+1)};$('tabs').append(b)});
+function draw(){
+ const x=Number(location.hash.slice(5))-1,i=Number.isInteger(x)&&d.panels[x]?x:8,p=d.panels[i];
+ Array.from($('tabs').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ const tab=$('tabs').children[i]; $('tabs').scrollLeft=tab.offsetLeft-$('tabs').offsetLeft;
+ put('title',p.title);put('type',p.kind.toUpperCase()+'　 /　 '+p.unit+'　 /　 '+(p.unit==='tok/s'?'HIGHER':'LOWER')+' IS BETTER');
+ $('lab').href=d.files[i];$('bars').replaceChildren();
+ const max=Math.max(...Object.values(p.values));
+ Object.entries(p.values).forEach(([key,v],j)=>{
+ const m=document.createElement('div'),track=document.createElement('div'),bar=document.createElement('i'),b=document.createElement('b');
+ m.className='metric'+(j%2?' alt':'');track.className='track';bar.style.width=(100*v/max)+'%';track.append(bar);
+ b.textContent=v.toFixed(p.unit==='ticks'?0:2)+' '+p.unit;m.append(key,track,b);$('bars').append(m)});
+ put('note',p.note);put('explain',p.kind==='Measured'?'Recorded on a Ryzen 7 5700U. Results depend on workload and available CPU.':'Educational Python model. These values are separate from the native Qwen3 measurements.')
+}
+window.onhashchange=draw;draw()
+</script></html>

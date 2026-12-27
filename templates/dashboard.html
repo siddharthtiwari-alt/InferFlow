@@ -1,0 +1,39 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>InferFlow · Serial baseline</title>
+<style>
+*{box-sizing:border-box}body{max-width:1010px;margin:4vh auto;padding:0 18px;background:#0d141b;color:#edf5ff;font:16px/1.5 system-ui}header,nav,main{display:flex;gap:12px;flex-wrap:wrap}header{justify-content:space-between;align-items:center}b{color:#65e6d0}small{font:13px monospace;color:#afc1d2}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.05em;margin:26px 0 4px}p{color:#b5c6d5;margin:6px 0 18px}section,article{background:#16222e;padding:18px;border-radius:15px;border:1px solid #2b3b4e}article{flex:1 1 140px}strong{font-size:25px;display:block}section{margin:15px 0}button,select{border:1px solid #435770;border-radius:8px;padding:9px;background:#203142;color:white;cursor:pointer;font:inherit}button[aria-pressed=true]{border-color:#65e6d0;color:#65e6d0}i{height:16px;display:block;background:#65e6d0}i+i{background:#ad9afa}.bar{display:flex;background:#253444;border-radius:6px;overflow:hidden}#plot button{display:grid;grid-template-columns:100px 1fr 88px;align-items:center;text-align:left;gap:10px;width:100%;margin:8px 0;background:none}#plot span{text-align:right}em{color:#c1b4ff;font-style:normal}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;color:#ccdaeb}summary{cursor:pointer}#info{margin-top:16px} @media(max-width:540px){#plot button{grid-template-columns:65px 1fr 72px;font-size:13px;padding:6px}section{padding:12px}}
+</style>
+<header><strong><b>≋</b> InferFlow</strong><small>01 / CPU · RECORDED RUN</small></header>
+<h1>How long until the first token?</h1>
+<p id="subtitle"></p><main id="metrics"></main>
+<section><b>Time to first token</b> &nbsp; <em>Remaining response time</em>
+<div id="plot"></div><small>Median total latency split at the median first token. Select a row to inspect its requests.</small></section>
+<section><nav><select aria-label="Input size" id="size"></select><select aria-label="Round" id="round"></select></nav>
+<p id="info"></p><details><summary>Input before chat formatting</summary><pre id="prompt"></pre></details>
+<h3>Recorded output</h3><pre id="text"></pre><small id="reason"></small></section>
+<p>Wall time includes all timed requests. Startup and one warm-up are excluded. No cross-request prompt reuse. This test measures speed, not answer quality.</p>
+<script>
+const d=__DATA__, $=id=>document.getElementById(id), groups=Object.keys(d.prompts);
+const median=a=>{a.sort((x,y)=>x-y);return (a[Math.floor(a.length/2)]+a[Math.floor((a.length-1)/2)])/2};
+const rows=k=>d.rows.filter(r=>r.size===k), med=(k,x)=>median(rows(k).map(r=>r[x]));
+const max=Math.max(...groups.map(k=>med(k,'total_ms')));
+$('subtitle').textContent=d.rows.length+' sequential requests · '+d.threads+' CPU threads · '+d.context+' context · '+d.limit+' output token cap';
+for(const [label,value] of [['Server ready',(d.startup_ms/1000).toFixed(2)+' s'],['Timed workload',d.elapsed_s.toFixed(2)+' s'],['Throughput',(d.rows.reduce((a,r)=>a+r.output_tokens,0)/d.elapsed_s).toFixed(2)+' tok/s']]){
+ const el=document.createElement('article');el.innerHTML='<small>'+label+'</small><strong>'+value+'</strong>';$('metrics').append(el)
+}
+for(const k of groups){
+ $('size').add(new Option(k+' · '+rows(k)[0].input_tokens+' tokens',k));
+ let btn=document.createElement('button'),first=med(k,'ttft_ms'),total=med(k,'total_ms');
+ btn.innerHTML=k+'<div class="bar"><i style="width:'+100*first/max+'%"></i><i style="width:'+100*(total-first)/max+'%"></i></div><span>'+Math.round(total)+' ms</span>';
+ btn.onclick=()=>{$('size').value=k;show()};$('plot').append(btn)
+}
+for(const r of rows(groups[0]))$('round').add(new Option('Round '+r.round,r.round));
+function show(){
+ const k=$('size').value,r=rows(k).find(x=>x.round===+$('round').value);
+ document.querySelectorAll('#plot button').forEach((b,i)=>b.setAttribute('aria-pressed',groups[i]===k));
+ $('info').textContent='First token '+r.ttft_ms.toFixed(1)+' ms · First visible text '+r.visible_ms.toFixed(1)+' ms · Total '+r.total_ms.toFixed(1)+' ms';
+ $('prompt').textContent=d.prompts[k];$('text').textContent=r.text;
+ $('reason').textContent=r.output_tokens+' output tokens · Stop reason: '+r.stop+' · Reused prompt tokens: '+r.cache_tokens
+}
+$('size').onchange=$('round').onchange=show;show()
+</script></html>

@@ -1,0 +1,49 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>InferFlow · Cache lab</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:4vw 22px;background:#09131c;color:#edf6ff;font:16px/1.58 system-ui}header,nav,.line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header,small{font:600 13px monospace;letter-spacing:1px;color:#67ead0}h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.05em;margin:24px 0 0}h2{margin:6px 0 14px;font-size:21px}p,summary{color:#b1c5d7}button,select{font:inherit;color:inherit;background:#192936;border:1px solid #385162;border-radius:10px;padding:9px 14px;cursor:pointer}button:hover,select:hover{border-color:#67ead0}button[aria-pressed=true],#live{color:#082220;background:#67ead0}button:disabled{opacity:.55}nav{justify-content:flex-start;margin:26px 0 18px}section{background:#11212e;padding:22px;border:1px solid #253a49;border-radius:18px;margin-bottom:16px;min-width:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}strong{font-size:34px;color:#67ead0}i{display:block;height:11px;border-radius:6px;background:#b5a2ff;margin:6px 0 16px}#tokens{display:grid;grid-template-columns:repeat(auto-fit,minmax(10px,1fr));gap:4px;margin:14px 0}b{height:16px;border-radius:3px;background:#ffbf79}.hit,#warm{background:#67ead0}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c8d6e1}input{accent-color:#67ead0;width:100%}#status{color:#ffbf79} @media(max-width:720px){.grid{display:block}section{padding:16px}button{font-size:14px}}
+</style>
+<header>INFERFLOW　/　05 <span id=mode>OFFLINE REPLAY</span></header>
+<h1>How much can we reuse?</h1>
+<p>Qwen3 · CPU · One slot · Choose what changes after a campus handbook prompt.</p>
+<nav id=cases></nav>
+<section><div class=line><small>PROMPT MEMORY</small><select aria-label="Measurement" id=trial><option>Median of 4 runs</option><option>Run 1</option><option>Run 2</option><option>Run 3</option><option>Run 4</option></select><button hidden id=live>Run locally</button></div>
+<div id=status role=status></div><strong id=count></strong><div id=tokens></div><span id=legend></span>
+<p id=note></p><details><summary>Compare prompts and generated answers</summary><pre id=details></pre></details></section>
+<div class=grid><section><small>TIME TO FIRST TOKEN</small><h2 id=ratio></h2><div id=coldLabel></div><i id=cold></i><div id=warmLabel></div><i id=warm></i><p id=total></p></section>
+<section><small>KV MEMORY · FP16</small><h2>112 KiB per token</h2><label for=size>Explore occupied positions</label><input type=range id=size min=1 max=2048 value=2048><div id=memory></div><p>Two tensors × 28 layers × 8 KV heads × 128 values × 2 bytes. The runtime reserves 224 MiB for the whole slot.</p></section></div>
+<section><small>ATTENTION PLAYGROUND · TOY VECTORS</small><h2>Step through a single head</h2><label for=step>Tokens seen</label><input id=step type=range min=1 max=4 value=3><pre id=math></pre><p>Each step appends one key and one value. Old keys still participate in the dot products. Python checks each output against recomputing the prefix.</p></section>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id), put=(id,s)=>$(id).textContent=s;
+const names=[...new Set(data.rows.map(r=>r.case))];
+let selected=names[0], fresh=null;
+for(const n of names){let btn=document.createElement('button');btn.textContent=n;btn.onclick=()=>{selected=n;reset()};$('cases').append(btn)}
+function reset(){fresh=null;put('status','');draw()}
+function draw(){
+ for(const b of $('cases').children)b.setAttribute('aria-pressed',b.textContent===selected)
+ const rows=data.rows.filter(r=>r.case===selected),idx=$('trial').selectedIndex;
+ const r=fresh||rows[idx?idx-1:0], list=fresh||idx?[r]:rows;
+ function med(key,field){const v=list.map(t=>t[key][field]).sort((a,b)=>a-b);return (v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2}
+ const a=med('off','ttft_ms'),b=med('on','ttft_ms'),hits=r.on.cache_tokens;
+ put('count',hits+' / '+r.length+' reused')
+ $('tokens').replaceChildren()
+ for(let j=0;j<r.length;j++){const cell=document.createElement('b');if(j<hits)cell.className='hit';$('tokens').append(cell)}
+ put('legend','Mint · '+hits+' reused　 /　 Amber · '+r.on.fresh+' computed')
+ put('note',r.match+' initial token IDs match. '+['The runtime processes the last token again to obtain next-token scores.','The common handbook stays usable until the question changes.','One early edit invalidates all later states, even where the words agree.','Only the chat wrapper matches.'][names.indexOf(selected)])
+ put('details','SEED\n'+data.base+'\n\nTARGET\n'+r.question+'\n\n'+(list.length>1?'RUN 1 SAMPLE':'ANSWERS')+' (12-token cap)\nOff · '+r.off.text+'\nOn · '+r.on.text)
+ put('ratio',(a/b).toFixed(2)+'× first-token speedup')
+ for(const [id,label,t] of [['cold','Reuse off',a],['warm','Reuse on',b]]){put(id+'Label',label+' · '+t.toFixed(1)+' ms');$(id).style.width=100*t/Math.max(a,b)+'%'}
+ put('total','Total response · '+Math.round(med('off','total_ms'))+' → '+Math.round(med('on','total_ms'))+' ms. Seed request ('+Math.round(med('prime','total_ms'))+' ms) measured separately.')
+}
+$('trial').onchange=reset;
+$('size').oninput=()=>put('memory',$('size').value+' tokens · '+($('size').value*112/1024).toFixed(2)+' MiB of KV data')
+$('step').oninput=()=>{const n=+$('step').value,t=data.trace[n-1];put('math','Step '+n+'   Q = ['+t.x+']   New K = ['+t.k+']   New V = ['+t.v+']\nAttention weights · '+t.weights.map(x=>x.toFixed(3)).join('  ')+'\nOutput · '+t.output.map(x=>x.toFixed(3)).join('  ')+'\nCumulative K/V pairs projected · '+n+' cached vs '+n*(n+1)/2+' recomputed')}
+if(location.pathname==='/' && location.protocol==='http:'){
+ put('mode','LOCAL LAB / RECORDINGS');$('live').hidden=false;
+ $('live').onclick=async()=>{const controls=document.querySelectorAll('button,select');controls.forEach(c=>c.disabled=true);put('status','Loading Qwen3 and running the comparison…')
+ try{const res=await fetch('/compare?case='+encodeURIComponent(selected),{method:'POST',headers:{'X-InferFlow':'compare'}});if(!res.ok)throw Error();fresh=await res.json();$('trial').selectedIndex=-1;draw();put('status','Live result · one pair. Select a run to replay.')}
+ catch{put('status','Could not run Qwen3. Check the server and local runtime.')}
+ finally{controls.forEach(c=>c.disabled=false)}}
+}
+draw();$('size').oninput();$('step').oninput()
+</script></html>
