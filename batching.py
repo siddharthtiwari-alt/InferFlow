@@ -1,5 +1,6 @@
 """Bounded FIFO batching, shared between the lab and benchmark."""
 import asyncio
+from stream_worker import run_stream_worker
 from collections import deque
 from dataclasses import dataclass, field
 import json
@@ -84,7 +85,7 @@ class Batcher:
         def emit(text):
             loop.call_soon_threadsafe(append,text)
         try:
-            r = await asyncio.to_thread(generate,self.engine,j,emit)
+            r = await run_stream_worker(generate,self.engine,j,emit)
             j.text = r.pop('text')
             j.result = dict(**r,group=group)
         except Exception as exc:

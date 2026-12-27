@@ -1,5 +1,6 @@
 """One event loop, one scheduler worker, one Qwen3 slot."""
 import asyncio
+from stream_worker import run_stream_worker
 from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -72,7 +73,7 @@ class Scheduler:
                 def emit(fragment, channel=job.events):
                     loop.call_soon_threadsafe(channel.put_nowait,dict(event='token',text=fragment))
 
-                r = await asyncio.to_thread(self.engine.generate,job.query.prompt,job.query.limit,emit)
+                r = await run_stream_worker(self.engine.generate,job.query.prompt,job.query.limit,emit)
                 job.result.update({k:r[k] for k in ('input_tokens','output_tokens','stop')})
                 job.result['engine_ttft_ms'] = r['ttft_ms']
                 job.state = 'done'
